@@ -8,6 +8,11 @@ const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || u.st
 const fotos = (arr, cls = '') => (arr || []).length ? `<div class="fotos ${cls}">${arr.map(u => safeUrl(u) ? `<img src="${esc(safeUrl(u))}" alt="" loading="lazy">` : '').join('')}</div>` : '';
 const estrellas = n => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
 
+const telWa = t => { let d = String(t || '').replace(/\D/g, ''); if (d.startsWith('0')) d = '58' + d.slice(1); else if (d.length === 10 && d.startsWith('4')) d = '58' + d; return d; };
+const waLink = (tel, msg) => { const n = telWa(tel); return n ? `https://wa.me/${n}?text=${encodeURIComponent(msg)}` : ''; };
+const waBtn = (tel, msg, texto) => { const u = waLink(tel, msg); return u ? `<a class="btn sm wa" href="${esc(u)}" target="_blank" rel="noopener">${esc(texto)}</a>` : ''; };
+const BASE = () => location.href.split('#')[0];
+
 let store;
 const ultimo = { get: () => { try { return localStorage.getItem('vb-ultimo'); } catch (e) { return null; } }, set: v => { try { localStorage.setItem('vb-ultimo', v); } catch (e) {} } };
 
@@ -51,6 +56,8 @@ async function render() {
   window.scrollTo(0, 0);
   try {
     if (ruta === 'pedir') app.innerHTML = vistaPedir();
+    else if (ruta === 'registro') app.innerHTML = vistaRegistro();
+    else if (ruta === 'condiciones') app.innerHTML = vistaCondiciones();
     else if (ruta === 'p' && param) app.innerHTML = await vistaPedido(param);
     else if (ruta === 't' && param) app.innerHTML = await vistaTecnico(param);
     else if (ruta === 'perfil' && param) app.innerHTML = await vistaPerfil(param);
@@ -65,7 +72,7 @@ async function render() {
 
 /* ---------------- Inicio ---------------- */
 function vistaInicio() {
-  return cabecera(`<a class="toplink" href="#/t/${store.modo === 'demo' ? 'tecnico-demo' : ''}" ${store.modo === 'demo' ? '' : 'hidden'}>Soy técnico</a>`) + `
+  return cabecera(`<a class="toplink" href="#/registro">Soy técnico</a>`) + `
   <main>
     <section class="hero"><div class="wrap">
       <span class="pill">Prueba en Caracas · sin comisión</span>
@@ -79,6 +86,8 @@ function vistaInicio() {
       <div><b>3</b><h3>Das tu visto bueno</h3><p>Pagas y tu plata queda apartada.</p></div>
       <div><b>✓✓</b><h3>Visto bueno final</h3><p>Ves las fotos del trabajo listo y recién ahí se le paga.</p></div>
     </section>
+    <section class="wrap"><div class="card suave"><h3>¿Eres técnico?</h3><p class="muted">Recibe trabajos de tu zona con el pago apartado antes de salir. Tú pones tu precio y no pagas comisión.</p><a class="btn" href="#/registro">Quiero trabajar con VistoBueno</a></div>
+    <p class="fine"><a href="#/condiciones">Condiciones de la prueba</a></p></section>
   </main>`;
 }
 
@@ -95,6 +104,7 @@ function vistaPedir() {
       <label>Tu nombre<input id="nombre" required autocomplete="given-name"></label>
       <label>Tu WhatsApp<input id="tel" required inputmode="tel" placeholder="0414 000 0000"></label>
       <p class="fine">Tu teléfono solo lo ve el técnico cuando tu pago esté apartado.</p>
+      <label class="chk"><input type="checkbox" id="acepto" required> Acepto las <a href="#/condiciones" target="_blank">condiciones de la prueba</a></label>
       <button class="btn big" type="submit">Pedir propuestas</button>
     </form>
   </main>`;
@@ -178,6 +188,7 @@ async function vistaTecnico(tt) {
   };
   return cabecera(`<span class="toplink">Técnico</span>`) + `<main class="wrap narrow">
     <div class="card suave">${tarjetaTecnico(t)}<p class="fine">Tú pones el precio y lo cobras completo. En la prueba no cobramos comisión.</p></div>
+    ${t.verificado ? '' : '<div class="card destacado"><h3>Tu cuenta está en revisión</h3><p class="muted">Estamos verificando tus datos. Cuando estés verificado vas a ver aquí los trabajos de tu zona.</p></div>'}
     <h2>Trabajos nuevos en tu zona</h2>
     ${d.abiertos.length ? d.abiertos.map(p => `<div class="card"><p class="eyebrow">${esc(srv(p.servicio))} · ${esc(p.zona)} · ${fecha(p.creado)}</p><p>${esc(p.descripcion)}</p>${fotos(p.fotos_pedido)}${formPropuesta(p)}</div>`).join('') : '<p class="muted">Ahora no hay trabajos nuevos. Te avisamos por WhatsApp.</p>'}
     <h2>Mis trabajos</h2>
@@ -226,15 +237,18 @@ async function vistaAdmin() {
     ].join('');
     return `<div class="card fila"><div class="fhead"><b>${esc(srv(p.servicio))}</b> · ${esc(p.zona)} <span class="estado e-${esc(p.estado)}">${esc(ESTADOS[p.estado])}${vencido ? ' · 72 h cumplidas' : ''}</span></div>
       <p class="muted">${esc(p.cliente_nombre)} · ${esc(p.cliente_tel)} · ${fecha(p.creado)}${p.tecnico_id ? ' · ' + esc((tec(p.tecnico_id) || {}).nombre || '') : ''}${p.precio ? ' · ' + dinero((+p.precio) + (+p.materiales || 0)) : ''}${p.pago_ref ? ' · ref ' + esc(p.pago_ref) : ''}</p>
-      <div class="acciones">${botones}<button class="btn sm ghost" data-copiar="${esc(base + '#/p/' + p.token)}">Copiar enlace del cliente</button></div></div>`;
+      <div class="acciones">${botones}${waBtn(p.cliente_tel, msgCliente(p), 'WhatsApp al cliente')}${p.tecnico_id && tec(p.tecnico_id) ? waBtn(tec(p.tecnico_id).telefono, msgTecnico(p, tec(p.tecnico_id)), 'WhatsApp al técnico') : ''}${p.estado === 'pedido' && !p.tecnico_id ? d.tecnicos.filter(t => t.verificado && t.servicios.includes(p.servicio)).map(t => waBtn(t.telefono, msgTecnico(p, t), 'Avisar a ' + t.nombre.split(' ')[0])).join('') : ''}<button class="btn sm ghost" data-copiar="${esc(base + '#/p/' + p.token)}">Copiar enlace del cliente</button></div></div>`;
   };
   return cabecera(`<span class="toplink">Panel</span>`) + `<main class="wrap">
     <div class="kpis"><div><b>${cuenta('pedido') + cuenta('propuesta')}</b><small>Por cerrar</small></div><div><b>${cuenta('pago_reportado')}</b><small>Pagos por confirmar</small></div><div><b>${dinero(apartado)}</b><small>Plata apartada</small></div><div><b>${cuenta('finalizado') + cuenta('pagado')}</b><small>Con visto bueno / meta 30</small></div></div>
     <h2>Pedidos</h2>
     ${d.pedidos.length ? d.pedidos.slice().reverse().map(fila).join('') : '<p class="muted">Todavía no hay pedidos.</p>'}
-    <h2>Técnicos</h2>
-    ${d.tecnicos.map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado ${t.verificado ? 'e-pagado' : 'e-pedido'}">${t.verificado ? 'Verificado' : 'Sin verificar'}</span></div><p class="muted">${esc(t.servicios.map(srv).join(' · '))}${t.telefono ? ' · ' + esc(t.telefono) : ''}</p>
-      <div class="acciones"><button class="btn sm ghost" data-ad="admin_verificar" data-id="${esc(t.id)}">${t.verificado ? 'Quitar verificación' : 'Marcar verificado'}</button><button class="btn sm ghost" data-copiar="${esc(base + '#/t/' + t.token)}">Copiar enlace del técnico</button></div></div>`).join('')}
+    ${d.tecnicos.some(t => !t.verificado) ? `<h2>Solicitudes de técnicos</h2>${d.tecnicos.filter(t => !t.verificado).map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado e-terminado">Por verificar</span></div>
+      <p class="muted">${esc(t.servicios.map(srv).join(' · '))} · ${esc(t.telefono)}</p>${t.experiencia ? `<p>${esc(t.experiencia)}</p>` : ''}${t.referencias ? `<p class="muted">Referencias: ${esc(t.referencias)}</p>` : ''}${fotos(t.fotos, 'mini')}
+      <div class="acciones">${waBtn(t.telefono, `Hola ${t.nombre}, gracias por registrarte en VistoBueno ✓ Para verificarte, ¿podemos hablar 10 minutos hoy? Ten a mano tu cédula.`, 'Escribirle')}<button class="btn sm" data-ad="admin_verificar" data-id="${esc(t.id)}">Aprobar</button></div></div>`).join('')}` : ''}
+    <h2>Técnicos verificados</h2>
+    ${d.tecnicos.filter(t => t.verificado).map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado ${t.verificado ? 'e-pagado' : 'e-pedido'}">${t.verificado ? 'Verificado' : 'Sin verificar'}</span></div><p class="muted">${esc(t.servicios.map(srv).join(' · '))}${t.telefono ? ' · ' + esc(t.telefono) : ''}</p>
+      <div class="acciones"><button class="btn sm ghost" data-ad="admin_verificar" data-id="${esc(t.id)}">${t.verificado ? 'Quitar verificación' : 'Marcar verificado'}</button>${waBtn(t.telefono, msgBienvenida(t), 'Mandarle su enlace')}<button class="btn sm ghost" data-copiar="${esc(base + '#/t/' + t.token)}">Copiar enlace del técnico</button></div></div>`).join('') || '<p class="muted">Todavía no hay técnicos verificados.</p>'}
     <details class="card"><summary><b>Agregar técnico</b></summary><form id="ftec" class="form">
       <label>Nombre<input id="tn" required></label><label>WhatsApp<input id="tt" inputmode="tel"></label><label>Zona<input id="tz" value="Caracas"></label>
       <fieldset class="checks">${SERVICIOS.map(s => `<label class="chk"><input type="checkbox" value="${s.id}"> ${esc(s.nombre)}</label>`).join('')}</fieldset>
@@ -242,6 +256,73 @@ async function vistaAdmin() {
       <button class="btn" type="submit">Agregar</button></form></details>
   </main>`;
 }
+
+/* ---------------- Registro de técnicos ---------------- */
+function vistaRegistro() {
+  return cabecera() + `<main class="wrap narrow">
+    <p class="eyebrow">Para técnicos</p>
+    <h2>Recibe trabajos con el pago apartado antes de salir</h2>
+    <p class="muted">Tú pones tu precio y lo cobras completo el mismo día que el cliente da el visto bueno. En la prueba no cobramos comisión.</p>
+    <form id="freg" class="form">
+      <label>Tu nombre y apellido<input id="rn" required autocomplete="name"></label>
+      <label>Tu WhatsApp<input id="rt" required inputmode="tel" placeholder="0414 000 0000"></label>
+      <label>Zona donde trabajas<input id="rz" required placeholder="Ej.: Caracas, El Paraíso y Montalbán"></label>
+      <fieldset class="checks">${SERVICIOS.map(x => `<label class="chk"><input type="checkbox" value="${x.id}"> ${esc(x.nombre)}</label>`).join('')}</fieldset>
+      <label>¿Cuántos años tienes en el oficio y qué haces?<textarea id="re" rows="3"></textarea></label>
+      <label>Dos clientes que te recomienden (nombre y teléfono)<textarea id="rr" rows="2"></textarea></label>
+      <label>Fotos de 3 trabajos tuyos<input id="rf" type="file" accept="image/*" multiple></label>
+      <div id="rprev" class="fotos"></div>
+      <p class="fine">Te escribimos por WhatsApp para una llamada corta y pedirte la cédula. Cuando estés verificado te mandamos tu enlace.</p>
+      <button class="btn big" type="submit">Enviar mi solicitud</button>
+    </form>
+  </main>`;
+}
+
+/* ---------------- Condiciones ---------------- */
+function vistaCondiciones() {
+  return cabecera() + `<main class="wrap narrow"><h2>Condiciones de la prueba</h2><div class="card"><ol class="cond">
+    <li>Un técnico verificado te manda su propuesta (precio y día). El precio lo pone el técnico; VistoBueno solo le sugiere el valor normal del mercado.</li>
+    <li>Si das tu visto bueno para empezar, pagas por Pago Móvil y la plata queda apartada hasta tu visto bueno final.</li>
+    <li>Si hay materiales, se le pasan al técnico al empezar, y el monto lo ves en la propuesta.</li>
+    <li>Al terminar, el técnico sube fotos de antes y después. Tienes 72 horas para dar tu visto bueno o avisar si algo quedó mal; si no respondes, se le paga al técnico.</li>
+    <li>Si algo quedó mal, el técnico vuelve sin costo. Si no se resuelve, te devolvemos lo que esté apartado en 24 horas.</li>
+    <li>Si el trabajo no se hace, te devolvemos todo en 24 horas.</li>
+    <li>En esta prueba no cobramos comisión a nadie: pagas solo el precio del técnico.</li>
+    <li>Trabajos de hasta 150 $ en esta etapa.</li>
+    <li>Tus datos solo se usan para tu pedido. Tu teléfono solo lo ve el técnico cuando tu pago está apartado.</li>
+    <li>Al terminar te pedimos tu reseña. Solo opina quien pagó el trabajo, y la reseña queda pegada a sus fotos.</li>
+  </ol></div><a class="btn" href="#/pedir">Pedir un arreglo</a></main>`;
+}
+
+/* Mensajes de WhatsApp listos para mandar desde el panel. */
+function msgCliente(p) {
+  const link = BASE() + '#/p/' + p.token, total = dinero((+p.precio || 0) + (+p.materiales || 0)), n = p.cliente_nombre;
+  return ({
+    pedido: `Hola ${n} 👋 Recibimos tu pedido en VistoBueno. En cuanto un técnico verificado mande su propuesta te aviso. Tu seguimiento: ${link}`,
+    propuesta: `Hola ${n}, ya tienes la propuesta del técnico: ${total} · ${p.dia}. Si te parece bien, da tu visto bueno para empezar aquí: ${link}`,
+    aceptado: `Perfecto ✓ Para apartar el trabajo paga ${total} por Pago Móvil a: [DATOS DE PAGO]. Luego escribe la referencia aquí: ${link}`,
+    pago_reportado: `Recibimos tu referencia, la estamos confirmando. Seguimiento: ${link}`,
+    apartado: `✓ Pago apartado. ${total} quedan guardados hasta tu visto bueno final. El técnico va el ${p.dia}. Seguimiento: ${link}`,
+    en_trabajo: `El técnico ya está trabajando. Cuando termine verás las fotos aquí: ${link}`,
+    terminado: `El técnico terminó ✓ Mira las fotos de antes y después y da tu visto bueno final aquí: ${link}`,
+    reclamo: `Recibimos tu reclamo. Tu plata sigue quieta y el técnico vuelve sin costo. Seguimiento: ${link}`,
+    finalizado: `✓✓ ¡Gracias por tu visto bueno! ¿Nos dejas tu reseña? Ayuda a otras familias: ${link}`,
+    pagado: `✓✓ ¡Gracias por usar VistoBueno! Si no dejaste tu reseña, aquí puedes: ${link}`,
+    devuelto: `Te devolvimos tu plata. Lamentamos que no se hiciera; cuando quieras pides de nuevo: ${BASE()}#/pedir`,
+  })[p.estado] || `Tu seguimiento en VistoBueno: ${link}`;
+}
+function msgTecnico(p, t) {
+  const link = BASE() + '#/t/' + t.token;
+  return ({
+    pedido: `Hola ${t.nombre}, hay un trabajo nuevo de ${srv(p.servicio)} en ${p.zona}. Mándale tu propuesta aquí: ${link}`,
+    aceptado: `El cliente aceptó tu propuesta ✓ En cuanto confirme su pago te aviso.`,
+    apartado: `✓ Pago apartado para el trabajo de ${srv(p.servicio)}. Cliente: ${p.cliente_nombre} · ${p.cliente_tel}. Al llegar sube las fotos de antes aquí: ${link}`,
+    reclamo: `El cliente reportó algo: "${p.reclamo}". Toca volver sin costo y subir fotos nuevas: ${link}`,
+    finalizado: `✓✓ El cliente dio el visto bueno final del trabajo de ${srv(p.servicio)}. Hoy te pago ${dinero(p.precio)} por Pago Móvil.`,
+    pagado: `✓✓ Te pagué ${dinero(p.precio)} por el trabajo de ${srv(p.servicio)}. ¡Gracias!`,
+  })[p.estado] || `Tu enlace de VistoBueno: ${link}`;
+}
+const msgBienvenida = t => `¡Bienvenido a VistoBueno, ${t.nombre}! ✓ Ya estás verificado. Este es tu enlace para ver trabajos de tu zona y mandar propuestas (guárdalo): ${BASE()}#/t/${t.token}`;
 
 /* ---------------- Eventos ---------------- */
 function enlazar(ruta, param) {
@@ -252,7 +333,7 @@ function enlazar(ruta, param) {
     f.onsubmit = async e => {
       e.preventDefault();
       const b = f.querySelector('button'); b.disabled = true;
-      const r = await hacer('crear_pedido', { servicio: $('#servicio').value, descripcion: $('#descripcion').value.trim(), zona: $('#zona').value.trim(), cliente_nombre: $('#nombre').value.trim(), cliente_tel: $('#tel').value.trim(), fotos: subidas });
+      const r = await hacer('crear_pedido', { servicio: $('#servicio').value, descripcion: $('#descripcion').value.trim(), zona: $('#zona').value.trim(), cliente_nombre: $('#nombre').value.trim(), cliente_tel: $('#tel').value.trim(), acepto: $('#acepto').checked, fotos: subidas });
       b.disabled = false;
       if (r) { if (store.modo === 'demo') ultimo.set(r.token); location.hash = '#/p/' + r.token; }
     };
@@ -279,6 +360,18 @@ function enlazar(ruta, param) {
   document.querySelectorAll('[data-ad]').forEach(b => b.onclick = async () => { b.disabled = true; await hacer(b.dataset.ad, { pedido_id: b.dataset.id, id: b.dataset.id }, () => render()); b.disabled = false; });
   document.querySelectorAll('[data-asignar]').forEach(s => s.onchange = () => hacer('admin_asignar', { pedido_id: s.dataset.asignar, tecnico_id: s.value }, () => render()));
   document.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Enlace copiado ✓', 'ok'); } catch (e) { prompt('Copia este enlace:', b.dataset.copiar); } });
+  const fg = $('#freg');
+  if (fg) {
+    let subidas = [];
+    $('#rf').onchange = async e => { subidas = await leerFotos(e.target); $('#rprev').innerHTML = subidas.map(u => `<img src="${esc(safeUrl(u))}" alt="">`).join(''); };
+    fg.onsubmit = async e => {
+      e.preventDefault(); const b = fg.querySelector('button[type=submit]'); b.disabled = true;
+      const servicios = Array.from(fg.querySelectorAll('fieldset input:checked')).map(x => x.value);
+      const r = await hacer('solicitud_tecnico', { nombre: $('#rn').value.trim(), telefono: $('#rt').value.trim(), zona: $('#rz').value.trim(), servicios, experiencia: $('#re').value.trim(), referencias: $('#rr').value.trim(), fotos: subidas });
+      b.disabled = false;
+      if (r) $('#app').innerHTML = cabecera() + '<main class="wrap narrow"><div class="card destacado"><h3>✓ Recibimos tu solicitud</h3><p class="muted">Te escribimos por WhatsApp en estos días para una llamada corta. Cuando estés verificado te mandamos tu enlace para ver trabajos.</p><a class="btn" href="#/">Volver al inicio</a></div></main>';
+    };
+  }
   const ft = $('#ftec');
   if (ft) ft.onsubmit = async e => { e.preventDefault(); const servicios = Array.from(ft.querySelectorAll('fieldset input:checked')).map(x => x.value); await hacer('admin_crear_tecnico', { nombre: $('#tn').value.trim(), telefono: $('#tt').value.trim(), zona: $('#tz').value.trim(), servicios, verificado: $('#tv').checked }, () => { aviso('Técnico agregado ✓', 'ok'); render(); }); };
 }

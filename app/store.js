@@ -56,8 +56,9 @@ function aplicar(db, accion, a) {
     /* ---------- cliente ---------- */
     case 'crear_pedido': {
       if (!a.servicio || !a.descripcion || !a.zona || !a.cliente_nombre || !a.cliente_tel) err('Faltan datos del pedido.');
+      if (!a.acepto) err('Para pedir hay que aceptar las condiciones de la prueba.');
       const p = { id: token(10), token: token(), creado: ahora(), estado: 'pedido', servicio: a.servicio, descripcion: a.descripcion, zona: a.zona,
-        cliente_nombre: a.cliente_nombre, cliente_tel: a.cliente_tel, fotos_pedido: a.fotos || [], fotos_antes: [], fotos_despues: [], historial: [] };
+        cliente_nombre: a.cliente_nombre, cliente_tel: a.cliente_tel, acepto: true, fotos_pedido: a.fotos || [], fotos_antes: [], fotos_despues: [], historial: [] };
       hist(p, 'Pedido creado');
       db.pedidos.push(p);
       return { id: p.id, token: p.token };
@@ -81,7 +82,7 @@ function aplicar(db, accion, a) {
       const t = T(a.ttoken); if (!t) err('Enlace de técnico no válido.');
       const conContacto = ['apartado', 'en_trabajo', 'terminado', 'reclamo', 'finalizado', 'pagado'];
       const mios = db.pedidos.filter(p => p.tecnico_id === t.id).map(p => ({ ...p, token: undefined, pago_ref: undefined, cliente_tel: conContacto.includes(p.estado) ? p.cliente_tel : null }));
-      const abiertos = db.pedidos.filter(p => p.estado === 'pedido' && !p.tecnico_id && t.servicios.includes(p.servicio)).map(p => ({ id: p.id, servicio: p.servicio, descripcion: p.descripcion, zona: p.zona, fotos_pedido: p.fotos_pedido, creado: p.creado }));
+      const abiertos = !t.verificado ? [] : db.pedidos.filter(p => p.estado === 'pedido' && (!p.tecnico_id || p.tecnico_id === t.id) && t.servicios.includes(p.servicio)).map(p => ({ id: p.id, servicio: p.servicio, descripcion: p.descripcion, zona: p.zona, fotos_pedido: p.fotos_pedido, creado: p.creado }));
       return { tecnico: { ...publicoTecnico(t), cobro: t.cobro }, mios, abiertos };
     }
     case 'tecnico_propuesta': {
@@ -106,6 +107,12 @@ function aplicar(db, accion, a) {
     }
     /* ---------- panel (Armando) ---------- */
     case 'admin_todo': return { pedidos: db.pedidos, tecnicos: db.tecnicos, resenas: db.resenas };
+    case 'solicitud_tecnico': {
+      if (!a.nombre || !a.telefono || !(a.servicios || []).length) err('Pon tu nombre, tu WhatsApp y al menos un servicio.');
+      if (!(a.fotos || []).length) err('Sube al menos una foto de un trabajo tuyo.');
+      db.tecnicos.push({ id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono, zona: a.zona || 'Caracas', servicios: a.servicios, verificado: false, cobro: '', experiencia: a.experiencia || '', referencias: a.referencias || '', fotos: a.fotos, solicitud: true, creado: ahora() });
+      return { ok: true };
+    }
     case 'admin_crear_tecnico': {
       if (!a.nombre || !(a.servicios || []).length) err('Nombre y al menos un servicio.');
       const t = { id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono || '', zona: a.zona || 'Caracas', servicios: a.servicios, verificado: !!a.verificado, cobro: a.cobro || '', creado: ahora() };
