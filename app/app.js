@@ -13,6 +13,9 @@ const waLink = (tel, msg) => { const n = telWa(tel); return n ? `https://wa.me/$
 const waBtn = (tel, msg, texto) => { const u = waLink(tel, msg); return u ? `<a class="btn sm wa" href="${esc(u)}" target="_blank" rel="noopener">${esc(texto)}</a>` : ''; };
 const BASE = () => location.href.split('#')[0];
 
+const CONTROLES = [['identidad', 'Identidad verificada'], ['telefono', 'Teléfono y RIF confirmados'], ['residencia', 'Residencia verificada'], ['referencias', 'Referencias llamadas'], ['entrevista', 'Entrevista y prueba de oficio'], ['antecedentes', 'Sin antecedentes penales']];
+const insignias = c => { const ok = CONTROLES.filter(([k]) => c && c[k]); return ok.length ? `<ul class="insignias">${ok.map(([, l]) => `<li>${esc(l)}</li>`).join('')}</ul>` : ''; };
+
 let store;
 const ultimo = { get: () => { try { return localStorage.getItem('vb-ultimo'); } catch (e) { return null; } }, set: v => { try { localStorage.setItem('vb-ultimo', v); } catch (e) {} } };
 
@@ -130,7 +133,7 @@ async function vistaPedido(tk) {
   let accion = '';
   switch (p.estado) {
     case 'pedido': accion = `<div class="card"><h3>Estamos buscando técnico</h3><p class="muted">Un técnico verificado de tu zona te mandará su propuesta (precio y día). Te avisamos por WhatsApp.</p><button class="btn ghost" data-a="cliente_cancela">Cancelar pedido</button></div>`; break;
-    case 'propuesta': accion = `<div class="card destacado"><h3>Tienes una propuesta</h3>${tarjetaTecnico(p.tecnico)}
+    case 'propuesta': accion = `<div class="card destacado"><h3>Tienes una propuesta</h3>${tarjetaTecnico(p.tecnico)}${insignias(p.tecnico && p.tecnico.controles)}
       <dl class="dl"><dt>Trabajo</dt><dd>${esc(srv(p.servicio))}</dd><dt>Día</dt><dd>${esc(p.dia)}</dd><dt>Precio del técnico</dt><dd>${dinero(p.precio)}</dd>${p.materiales ? `<dt>Materiales</dt><dd>${dinero(p.materiales)}</dd>` : ''}<dt>Total</dt><dd><b>${dinero(total)}</b></dd><dt>Comisión</dt><dd>0 $ (prueba)</dd></dl>
       ${p.nota_tecnico ? `<p class="nota">“${esc(p.nota_tecnico)}”</p>` : ''}
       <button class="btn big" data-a="cliente_acepta">✓✓ Dar visto bueno para empezar</button>
@@ -139,7 +142,7 @@ async function vistaPedido(tk) {
       <form id="fpago" class="form row"><input id="ref" required placeholder="Referencia del Pago Móvil" inputmode="numeric"><button class="btn" type="submit">Ya pagué</button></form>
       <p class="fine">Tu plata queda apartada hasta tu visto bueno final. Si el trabajo no se hace, te la devolvemos completa.</p></div>`; break;
     case 'pago_reportado': accion = `<div class="card"><h3>Confirmando tu pago</h3><p class="muted">Referencia ${esc(p.pago_ref)}. En cuanto lo veamos, queda apartado y el técnico te escribe.</p></div>`; break;
-    case 'apartado': accion = `<div class="card"><h3>✓ Pago apartado</h3><p class="muted">${dinero(total)} guardados hasta tu visto bueno final. El técnico va el ${esc(p.dia)} y te escribe antes de llegar.</p>${tarjetaTecnico(p.tecnico)}</div>`; break;
+    case 'apartado': accion = `<div class="card"><h3>✓ Pago apartado</h3><p class="muted">${dinero(total)} guardados hasta tu visto bueno final. El técnico va el ${esc(p.dia)} y te escribe antes de llegar.</p>${tarjetaTecnico(p.tecnico)}${insignias(p.tecnico && p.tecnico.controles)}${p.codigo ? `<div class="codigo"><small>Tu código de puerta</small><b>${esc(p.codigo)}</b><p>El técnico debe decírtelo al llegar. Si no lo sabe, no le abras y escríbenos.</p></div>` : ''}</div>`; break;
     case 'en_trabajo': accion = `<div class="card"><h3>El técnico está trabajando</h3>${fotos(p.fotos_antes)}<p class="muted">Estas son las fotos de antes. Cuando termine verás las de después.</p></div>`; break;
     case 'terminado': accion = `<div class="card destacado"><h3>Trabajo terminado</h3><p class="muted">Antes</p>${fotos(p.fotos_antes)}<p class="muted">Después</p>${fotos(p.fotos_despues)}
       <button class="btn big" data-a="cliente_visto_final">✓✓ Visto bueno final: pagar al técnico</button>
@@ -177,7 +180,7 @@ async function vistaTecnico(tt) {
     if (p.estado === 'pedido') act = formPropuesta(p);
     else if (p.estado === 'propuesta') act = `<p class="muted">Esperando el visto bueno del cliente.</p>`;
     else if (['aceptado', 'pago_reportado'].includes(p.estado)) act = `<p class="muted">El cliente aceptó. Esperando que su pago quede apartado.</p>`;
-    else if (p.estado === 'apartado') act = `<p class="ok">✓ Pago apartado (${dinero(total)}). Cliente: ${esc(p.cliente_nombre)} · ${esc(p.cliente_tel)}</p>
+    else if (p.estado === 'apartado') act = `<p class="ok">✓ Pago apartado (${dinero(total)}). Cliente: ${esc(p.cliente_nombre)} · ${esc(p.cliente_tel)}</p>${p.codigo ? `<div class="codigo"><small>Código de puerta</small><b>${esc(p.codigo)}</b><p>Díselo al cliente al llegar: así sabe que eres tú.</p></div>` : ''}
       <form class="form" data-f="tecnico_inicio" data-id="${esc(p.id)}"><label>Al llegar, fotos de antes<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Empezar el trabajo</button></form>`;
     else if (['en_trabajo', 'reclamo'].includes(p.estado)) act = `${p.estado === 'reclamo' ? `<p class="warn">Reclamo: “${esc(p.reclamo)}”. Vuelve sin costo y sube fotos nuevas.</p>` : ''}
       <form class="form" data-f="tecnico_termina" data-id="${esc(p.id)}"><label>Fotos del trabajo terminado<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Terminé: mandar fotos al cliente</button></form>`;
@@ -211,7 +214,7 @@ async function vistaPerfil(id) {
   const t = d.tecnico;
   return cabecera() + `<main class="wrap narrow">
     <div class="card">${tarjetaTecnico(t).replace('<a ', '<div ').replace('</a>', '</div>').replace(' · ver perfil', '')}
-      <p class="muted">${esc(t.servicios.map(srv).join(' · '))} · ${esc(t.zona)}</p></div>
+      <p class="muted">${esc(t.servicios.map(srv).join(' · '))} · ${esc(t.zona)}</p>${insignias(t.controles)}</div>
     <h2>Reseñas de trabajos pagados</h2>
     ${d.resenas.length ? d.resenas.slice().reverse().map(r => `<div class="card"><p class="stars-ro">${estrellas(r.nota)}</p>${r.texto ? `<p>“${esc(r.texto)}”</p>` : ''}${fotos(r.fotos, 'mini')}<p class="ver">✓✓ Trabajo pagado y verificado · ${esc(srv(r.servicio))}${r.precio ? ' · ' + dinero(r.precio) : ''} · ${fecha(r.creado)}</p></div>`).join('') : '<p class="muted">Todavía no tiene reseñas.</p>'}
   </main>`;
@@ -245,6 +248,9 @@ async function vistaAdmin() {
     ${d.pedidos.length ? d.pedidos.slice().reverse().map(fila).join('') : '<p class="muted">Todavía no hay pedidos.</p>'}
     ${d.tecnicos.some(t => !t.verificado) ? `<h2>Solicitudes de técnicos</h2>${d.tecnicos.filter(t => !t.verificado).map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado e-terminado">Por verificar</span></div>
       <p class="muted">${esc(t.servicios.map(srv).join(' · '))} · ${esc(t.telefono)}</p>${t.experiencia ? `<p>${esc(t.experiencia)}</p>` : ''}${t.referencias ? `<p class="muted">Referencias: ${esc(t.referencias)}</p>` : ''}${fotos(t.fotos, 'mini')}
+      ${t.cedula ? `<p class="muted">Cédula ${esc(t.cedula)}${t.rif ? ' · RIF ' + esc(t.rif) : ''}</p>` : ''}
+      <div class="acciones">${Object.entries(t.documentos || {}).filter(([, v]) => v).map(([k, v]) => `<button class="btn sm ghost" data-doc-ver="${esc(v)}">Ver ${esc(k)}</button>`).join('')}</div>
+      <div class="controles">${CONTROLES.map(([k, l]) => `<label class="chk"><input type="checkbox" data-control="${k}" data-id="${esc(t.id)}" ${(t.controles || {})[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
       <div class="acciones">${waBtn(t.telefono, `Hola ${t.nombre}, gracias por registrarte en VistoBueno ✓ Para verificarte, ¿podemos hablar 10 minutos hoy? Ten a mano tu cédula.`, 'Escribirle')}<button class="btn sm" data-ad="admin_verificar" data-id="${esc(t.id)}">Aprobar</button></div></div>`).join('')}` : ''}
     <h2>Técnicos verificados</h2>
     ${d.tecnicos.filter(t => t.verificado).map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado ${t.verificado ? 'e-pagado' : 'e-pedido'}">${t.verificado ? 'Verificado' : 'Sin verificar'}</span></div><p class="muted">${esc(t.servicios.map(srv).join(' · '))}${t.telefono ? ' · ' + esc(t.telefono) : ''}</p>
@@ -272,7 +278,16 @@ function vistaRegistro() {
       <label>Dos clientes que te recomienden (nombre y teléfono)<textarea id="rr" rows="2"></textarea></label>
       <label>Fotos de 3 trabajos tuyos<input id="rf" type="file" accept="image/*" multiple></label>
       <div id="rprev" class="fotos"></div>
-      <p class="fine">Te escribimos por WhatsApp para una llamada corta y pedirte la cédula. Cuando estés verificado te mandamos tu enlace.</p>
+      <div class="card suave"><h3>Tu verificación</h3><p class="muted">Los clientes te abren la puerta de su casa: por eso verificamos a cada técnico. Tus documentos solo los ve el equipo de verificación de VistoBueno y nunca se muestran en tu perfil.</p>
+        <label>Número de cédula<input id="rced" required inputmode="numeric" placeholder="V-12.345.678"></label>
+        <label>RIF (si lo tienes)<input id="rrif" placeholder="V-12345678-9"></label>
+        <label>Foto de tu cédula (por delante)<input type="file" data-doc="cedula" accept="image/*,application/pdf" required></label>
+        <label>Foto tuya sosteniendo la cédula<input type="file" data-doc="selfie" accept="image/*" capture="user" required></label>
+        <label>Comprobante de residencia (constancia o un recibo de servicio a tu nombre)<input type="file" data-doc="residencia" accept="image/*,application/pdf" required></label>
+        <label>Certificado de antecedentes penales (si ya lo tienes; si no, te ayudamos a sacarlo)<input type="file" data-doc="antecedentes" accept="image/*,application/pdf"></label>
+        <p class="fine" id="docestado"></p>
+      </div>
+      <p class="fine">Después te llamamos 10 minutos y llamamos a tus referencias. Cuando estés verificado te mandamos tu enlace por WhatsApp.</p>
       <button class="btn big" type="submit">Enviar mi solicitud</button>
     </form>
   </main>`;
@@ -289,6 +304,7 @@ function vistaCondiciones() {
     <li>Si el trabajo no se hace, te devolvemos todo en 24 horas.</li>
     <li>En esta prueba no cobramos comisión a nadie: pagas solo el precio del técnico.</li>
     <li>Trabajos de hasta 150 $ en esta etapa.</li>
+    <li>Cada técnico pasa por controles antes de recibir trabajos: identidad (cédula y foto), teléfono y RIF, residencia, dos referencias llamadas y entrevista; el certificado de antecedentes penales lo trae en sus primeros 30 días. Al llegar, el técnico te dice tu código de puerta.</li>
     <li>Tus datos solo se usan para tu pedido. Tu teléfono solo lo ve el técnico cuando tu pago está apartado.</li>
     <li>Al terminar te pedimos tu reseña. Solo opina quien pagó el trabajo, y la reseña queda pegada a sus fotos.</li>
   </ol></div><a class="btn" href="#/pedir">Pedir un arreglo</a></main>`;
@@ -358,16 +374,25 @@ function enlazar(ruta, param) {
   });
   const fl = $('#flogin'); if (fl) fl.onsubmit = async e => { e.preventDefault(); try { await store.adminEntrar($('#em').value, $('#pw').value); render(); } catch (er) { aviso(er.message); } };
   document.querySelectorAll('[data-ad]').forEach(b => b.onclick = async () => { b.disabled = true; await hacer(b.dataset.ad, { pedido_id: b.dataset.id, id: b.dataset.id }, () => render()); b.disabled = false; });
+  document.querySelectorAll('[data-doc-ver]').forEach(b => b.onclick = async () => { try { const u = await store.verDocumento(b.dataset.docVer); const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; } catch (e) { aviso(e.message); } });
+  document.querySelectorAll('[data-control]').forEach(c => c.onchange = () => hacer('admin_controles', { id: c.dataset.id, control: c.dataset.control, valor: c.checked }));
   document.querySelectorAll('[data-asignar]').forEach(s => s.onchange = () => hacer('admin_asignar', { pedido_id: s.dataset.asignar, tecnico_id: s.value }, () => render()));
   document.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Enlace copiado ✓', 'ok'); } catch (e) { prompt('Copia este enlace:', b.dataset.copiar); } });
   const fg = $('#freg');
   if (fg) {
     let subidas = [];
     $('#rf').onchange = async e => { subidas = await leerFotos(e.target); $('#rprev').innerHTML = subidas.map(u => `<img src="${esc(safeUrl(u))}" alt="">`).join(''); };
+    const docs = {};
+    fg.querySelectorAll('input[data-doc]').forEach(inp => inp.onchange = async () => {
+      const f = inp.files && inp.files[0]; if (!f) return;
+      $('#docestado').textContent = 'Subiendo documento…';
+      try { docs[inp.dataset.doc] = await store.subirDocumento(f); $('#docestado').textContent = '✓ Documento guardado'; }
+      catch (er) { $('#docestado').textContent = ''; aviso(er.message); }
+    });
     fg.onsubmit = async e => {
       e.preventDefault(); const b = fg.querySelector('button[type=submit]'); b.disabled = true;
       const servicios = Array.from(fg.querySelectorAll('fieldset input:checked')).map(x => x.value);
-      const r = await hacer('solicitud_tecnico', { nombre: $('#rn').value.trim(), telefono: $('#rt').value.trim(), zona: $('#rz').value.trim(), servicios, experiencia: $('#re').value.trim(), referencias: $('#rr').value.trim(), fotos: subidas });
+      const r = await hacer('solicitud_tecnico', { nombre: $('#rn').value.trim(), telefono: $('#rt').value.trim(), zona: $('#rz').value.trim(), servicios, experiencia: $('#re').value.trim(), referencias: $('#rr').value.trim(), fotos: subidas, cedula: $('#rced').value.trim(), rif: $('#rrif').value.trim(), documentos: docs });
       b.disabled = false;
       if (r) $('#app').innerHTML = cabecera() + '<main class="wrap narrow"><div class="card destacado"><h3>✓ Recibimos tu solicitud</h3><p class="muted">Te escribimos por WhatsApp en estos días para una llamada corta. Cuando estés verificado te mandamos tu enlace para ver trabajos.</p><a class="btn" href="#/">Volver al inicio</a></div></main>';
     };

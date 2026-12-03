@@ -46,7 +46,7 @@ function aplicar(db, accion, a) {
   const err = m => { throw new Error(m); };
   const hist = (p, texto) => (p.historial = p.historial || []).push({ t: ahora(), texto });
   const publicoTecnico = tec => tec && {
-    id: tec.id, nombre: tec.nombre, servicios: tec.servicios, zona: tec.zona, verificado: tec.verificado,
+    id: tec.id, nombre: tec.nombre, servicios: tec.servicios, zona: tec.zona, verificado: tec.verificado, controles: tec.controles || {},
     trabajos: db.pedidos.filter(p => p.tecnico_id === tec.id && ['finalizado', 'pagado'].includes(p.estado)).length,
     nota: (() => { const r = db.resenas.filter(r => r.tecnico_id === tec.id && r.de === 'cliente'); return r.length ? +(r.reduce((s, x) => s + x.nota, 0) / r.length).toFixed(1) : null; })(),
   };
@@ -110,7 +110,10 @@ function aplicar(db, accion, a) {
     case 'solicitud_tecnico': {
       if (!a.nombre || !a.telefono || !(a.servicios || []).length) err('Pon tu nombre, tu WhatsApp y al menos un servicio.');
       if (!(a.fotos || []).length) err('Sube al menos una foto de un trabajo tuyo.');
-      db.tecnicos.push({ id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono, zona: a.zona || 'Caracas', servicios: a.servicios, verificado: false, cobro: '', experiencia: a.experiencia || '', referencias: a.referencias || '', fotos: a.fotos, solicitud: true, creado: ahora() });
+      if (!a.cedula) err('Escribe tu número de cédula.');
+      const doc = a.documentos || {};
+      if (!doc.cedula || !doc.selfie || !doc.residencia) err('Faltan documentos: foto de la cédula, foto tuya con la cédula y comprobante de residencia.');
+      db.tecnicos.push({ id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono, zona: a.zona || 'Caracas', servicios: a.servicios, verificado: false, cobro: '', experiencia: a.experiencia || '', referencias: a.referencias || '', fotos: a.fotos, cedula: a.cedula, rif: a.rif || '', documentos: doc, controles: {}, solicitud: true, creado: ahora() });
       return { ok: true };
     }
     case 'admin_crear_tecnico': {
@@ -118,9 +121,18 @@ function aplicar(db, accion, a) {
       const t = { id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono || '', zona: a.zona || 'Caracas', servicios: a.servicios, verificado: !!a.verificado, cobro: a.cobro || '', creado: ahora() };
       db.tecnicos.push(t); return t;
     }
-    case 'admin_verificar': { const t = db.tecnicos.find(x => x.id === a.id); if (!t) err('No existe.'); t.verificado = !t.verificado; return t; }
+    case 'admin_controles': {
+      const t = db.tecnicos.find(x => x.id === a.id); if (!t) err('No existe.');
+      t.controles = { ...(t.controles || {}), [a.control]: !!a.valor }; return t;
+    }
+    case 'admin_verificar': {
+      const t = db.tecnicos.find(x => x.id === a.id); if (!t) err('No existe.');
+      const c = t.controles || {};
+      if (!t.verificado && !['identidad', 'residencia', 'referencias', 'entrevista'].every(k => c[k])) err('Para aprobar faltan controles: identidad, residencia, referencias y entrevista.');
+      t.verificado = !t.verificado; return t;
+    }
     case 'admin_asignar': { const p = P(a.pedido_id); if (!p || p.estado !== 'pedido') err('Solo se asigna un pedido sin propuesta.'); p.tecnico_id = a.tecnico_id || null; hist(p, 'Asignado a un técnico'); return p; }
-    case 'admin_confirmar_pago': { const p = P(a.pedido_id); if (!p || !['pago_reportado', 'aceptado'].includes(p.estado)) err('No hay pago por confirmar.'); p.estado = 'apartado'; p.apartado = ahora(); hist(p, 'Pago confirmado y apartado'); return p; }
+    case 'admin_confirmar_pago': { const p = P(a.pedido_id); if (!p || !['pago_reportado', 'aceptado'].includes(p.estado)) err('No hay pago por confirmar.'); p.estado = 'apartado'; p.apartado = ahora(); p.codigo = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)); hist(p, 'Pago confirmado y apartado'); return p; }
     case 'admin_pagar_tecnico': {
       const p = P(a.pedido_id); if (!p) err('No existe.');
       const vencido = p.estado === 'terminado' && (Date.now() - Date.parse(p.terminado)) / 36e5 >= HORAS_LIBERACION;
@@ -150,6 +162,11 @@ class LocalStore {
     return JSON.parse(JSON.stringify(r ?? null));
   }
   async subirFoto(file) { return reducirFoto(file, 900, 0.7); }
+  async subirDocumento(file) {
+    if (file.type === 'application/pdf') return new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('No se pudo leer el PDF.')); r.readAsDataURL(file); });
+    return reducirFoto(file, 1400, 0.8);
+  }
+  async verDocumento(ref) { return ref; }
   async adminEntrar() { return true; }
   reiniciar() { try { localStorage.removeItem(this.key); } catch (e) {} this._mem = null; }
 }
@@ -170,6 +187,19 @@ class SupabaseStore {
     const { error } = await this.sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' });
     if (error) throw new Error('No se pudo subir la foto: ' + error.message);
     return this.sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+  }
+  async subirDocumento(file) {
+    const esPdf = file.type === 'application/pdf';
+    const blob = esPdf ? file : await reducirFoto(file, 1600, 0.82, true);
+    const path = `${new Date().toISOString().slice(0, 10)}/${token(20)}.${esPdf ? 'pdf' : 'jpg'}`;
+    const { error } = await this.sb.storage.from('documentos').upload(path, blob, { contentType: esPdf ? 'application/pdf' : 'image/jpeg' });
+    if (error) throw new Error('No se pudo subir el documento: ' + error.message);
+    return path;
+  }
+  async verDocumento(path) {
+    const { data, error } = await this.sb.storage.from('documentos').createSignedUrl(path, 600);
+    if (error) throw new Error('No se pudo abrir el documento.');
+    return data.signedUrl;
   }
   async adminEntrar(email, password) {
     const { error } = await this.sb.auth.signInWithPassword({ email, password });
