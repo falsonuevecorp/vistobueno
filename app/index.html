@@ -127,15 +127,15 @@ details summary{cursor:pointer;font-weight:600}
 <div id="app"><p style="padding:24px;font-family:sans-serif">Cargando VistoBueno…</p></div>
 <div id="aviso" class="aviso" hidden role="status"></div>
 
-<script src="config.js"></script>
+<script src="config.js?v=4"></script>
 <script>
   // Solo se carga la librería de Supabase si hay claves en config.js (modo real). Sin claves = modo demo.
   if (window.VB_CONFIG && window.VB_CONFIG.supabaseUrl) {
     document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>');
   }
 </script>
-<script src="store.js"></script>
-<script src="app.js"></script>
+<script src="store.js?v=4"></script>
+<script src="app.js?v=4"></script>
 
 </body>
 </html>
