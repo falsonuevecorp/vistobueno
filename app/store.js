@@ -111,19 +111,42 @@ function aplicar(db, accion, a) {
       if (!a.nombre || !a.telefono || !(a.servicios || []).length) err('Pon tu nombre, tu WhatsApp y al menos un servicio.');
       if (!(a.fotos || []).length) err('Sube al menos una foto de un trabajo tuyo.');
       if (!a.cedula) err('Escribe tu número de cédula.');
+      if (!a.acepto) err('Para enviar hay que aceptar las condiciones.');
       const doc = a.documentos || {};
       if (!doc.cedula || !doc.selfie || !doc.residencia) err('Faltan documentos: foto de la cédula, foto tuya con la cédula y comprobante de residencia.');
-      db.tecnicos.push({ id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono, zona: a.zona || 'Caracas', servicios: a.servicios, verificado: false, cobro: '', experiencia: a.experiencia || '', referencias: a.referencias || '', fotos: a.fotos, cedula: a.cedula, rif: a.rif || '', documentos: doc, controles: {}, solicitud: true, creado: ahora() });
+      const refs = (a.referencias_lista || []).filter(r => r && r.nombre && r.telefono).slice(0, 3).map(r => ({ token: token(), nombre: r.nombre, telefono: r.telefono, respuesta: null }));
+      if (refs.length < 2) err('Pon dos clientes que te recomienden.');
+      const puntaje = puntajePrueba(a.servicios, a.prueba || {});
+      const t = { id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono, zona: a.zona || 'Caracas', servicios: a.servicios, verificado: false, cobro: '', experiencia: a.experiencia || '', fotos: a.fotos, cedula: a.cedula, rif: a.rif || '', documentos: doc, refs, prueba_puntaje: puntaje, auto: {}, controles: { entrevista: puntaje >= 70 }, acepto: true, solicitud: true, creado: ahora() };
+      db.tecnicos.push(t);
       return { ok: true };
     }
-    case 'admin_crear_tecnico': {
-      if (!a.nombre || !(a.servicios || []).length) err('Nombre y al menos un servicio.');
-      const t = { id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono || '', zona: a.zona || 'Caracas', servicios: a.servicios, verificado: !!a.verificado, cobro: a.cobro || '', creado: ahora() };
-      db.tecnicos.push(t); return t;
+    case 'referencia_ver': {
+      const t = db.tecnicos.find(x => (x.refs || []).some(r => r.token === a.token)); if (!t) err('Enlace no válido.');
+      const r = t.refs.find(r => r.token === a.token);
+      return { tecnico: t.nombre, servicios: t.servicios, nombre: r.nombre, respondida: !!r.respuesta };
+    }
+    case 'referencia_responder': {
+      const t = db.tecnicos.find(x => (x.refs || []).some(r => r.token === a.token)); if (!t) err('Enlace no válido.');
+      const r = t.refs.find(r => r.token === a.token); if (r.respuesta) err('Ya respondiste. ¡Gracias!');
+      if (!a.trabajo || !a.recomienda) err('Responde las dos preguntas.');
+      r.respuesta = { trabajo: a.trabajo, recomienda: a.recomienda, nota: Math.max(1, Math.min(5, +a.nota || 0)), comentario: a.comentario || '', t: ahora() };
+      const buenas = t.refs.filter(x => x.respuesta && x.respuesta.trabajo === 'si' && x.respuesta.recomienda === 'si').length;
+      t.controles = { ...(t.controles || {}), referencias: buenas >= 2 };
+      revisarTecnico(t);
+      return { ok: true };
+    }
+    case 'admin_auto': {
+      const t = db.tecnicos.find(x => x.id === a.id); if (!t) err('No existe.');
+      t.auto = { ...(t.auto || {}), ...(a.resultados || {}), revisado: ahora() };
+      const R = t.auto;
+      t.controles = { ...(t.controles || {}), identidad: !!(R.cara && R.cedula_num), residencia: !!R.residencia_nombre, antecedentes: !!R.antecedentes_ok };
+      revisarTecnico(t);
+      return t;
     }
     case 'admin_controles': {
       const t = db.tecnicos.find(x => x.id === a.id); if (!t) err('No existe.');
-      t.controles = { ...(t.controles || {}), [a.control]: !!a.valor }; return t;
+      t.controles = { ...(t.controles || {}), [a.control]: !!a.valor }; revisarTecnico(t); return t;
     }
     case 'admin_verificar': {
       const t = db.tecnicos.find(x => x.id === a.id); if (!t) err('No existe.');
@@ -142,6 +165,18 @@ function aplicar(db, accion, a) {
     case 'admin_devolver': { const p = P(a.pedido_id); if (!p || !['apartado', 'en_trabajo', 'terminado', 'reclamo', 'pago_reportado'].includes(p.estado)) err('No hay plata apartada que devolver.'); p.estado = 'devuelto'; p.devuelto = ahora(); hist(p, 'Plata devuelta al cliente'); return p; }
     default: err('Acción desconocida: ' + accion);
   }
+}
+
+/* Prueba de oficio: la clave de respuestas vive solo en la base de datos real (supabase.sql). En la demo se aprueba si respondió todo. */
+function puntajePrueba(servicios, resp) {
+  const sv = (servicios || []).slice(0, 2); const total = sv.length * 3;
+  const dadas = sv.reduce((n, s) => n + [0, 1, 2].filter(k => resp[s + '-' + k] !== undefined).length, 0);
+  return total ? Math.round(dadas / total * 100) : 0;
+}
+/* Aprobación automática: con identidad, residencia, referencias y prueba de oficio, el técnico queda verificado. */
+function revisarTecnico(t) {
+  const c = t.controles || {};
+  if (!t.verificado && ['identidad', 'residencia', 'referencias', 'entrevista'].every(k => c[k])) { t.verificado = true; t.aprobado_auto = ahora(); }
 }
 
 class LocalStore {

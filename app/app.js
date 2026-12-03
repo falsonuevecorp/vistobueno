@@ -60,6 +60,8 @@ async function render() {
   try {
     if (ruta === 'pedir') app.innerHTML = vistaPedir();
     else if (ruta === 'registro') app.innerHTML = vistaRegistro();
+    else if (ruta === 'condiciones-tecnicos') app.innerHTML = vistaCondicionesTecnicos();
+    else if (ruta === 'ref' && param) app.innerHTML = await vistaReferencia(param);
     else if (ruta === 'condiciones') app.innerHTML = vistaCondiciones();
     else if (ruta === 'p' && param) app.innerHTML = await vistaPedido(param);
     else if (ruta === 't' && param) app.innerHTML = await vistaTecnico(param);
@@ -248,7 +250,10 @@ async function vistaAdmin() {
     ${d.pedidos.length ? d.pedidos.slice().reverse().map(fila).join('') : '<p class="muted">Todavía no hay pedidos.</p>'}
     ${d.tecnicos.some(t => !t.verificado) ? `<h2>Solicitudes de técnicos</h2>${d.tecnicos.filter(t => !t.verificado).map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado e-terminado">Por verificar</span></div>
       <p class="muted">${esc(t.servicios.map(srv).join(' · '))} · ${esc(t.telefono)}</p>${t.experiencia ? `<p>${esc(t.experiencia)}</p>` : ''}${t.referencias ? `<p class="muted">Referencias: ${esc(t.referencias)}</p>` : ''}${fotos(t.fotos, 'mini')}
-      ${t.cedula ? `<p class="muted">Cédula ${esc(t.cedula)}${t.rif ? ' · RIF ' + esc(t.rif) : ''}</p>` : ''}
+      ${t.cedula ? `<p class="muted">Cédula ${esc(t.cedula)}${t.rif ? ' · RIF ' + esc(t.rif) : ''}${t.prueba_puntaje != null ? ' · Prueba de oficio: ' + esc(t.prueba_puntaje) + '%' : ''}</p>` : ''}
+      ${t.auto && t.auto.revisado ? `<p class="auto">Revisión automática: cara ${t.auto.cara ? '✓' : '✗'}${t.auto.distancia != null ? ' (' + esc(t.auto.distancia) + ')' : ''} · número de cédula ${t.auto.cedula_num ? '✓' : '✗'} · residencia ${t.auto.residencia_nombre ? '✓' : (t.auto.nota_residencia ? 'a mano' : '✗')} · antecedentes ${t.auto.antecedentes_ok ? '✓' : 'pendiente'}${t.auto.nota_cara ? ' · ' + esc(t.auto.nota_cara) : ''}</p>` : '<p class="auto">Revisión automática: pendiente</p>'}
+      ${(t.refs || []).map(r => `<p class="muted">Referencia ${esc(r.nombre)}: ${r.respuesta ? (r.respuesta.trabajo === 'si' && r.respuesta.recomienda === 'si' ? '✓ lo recomienda' : '✗ no lo recomienda') + ' · ' + esc(r.respuesta.nota) + '★' : 'sin responder'} ${r.respuesta ? '' : waBtn(r.telefono, `Hola ${r.nombre} 👋 ${t.nombre} quiere trabajar con VistoBueno y te puso como referencia. ¿Nos ayudas con 3 respuestas? Toma 30 segundos: ${BASE()}#/ref/${r.token}`, 'Pedir referencia')}</p>`).join('')}
+      <div class="acciones"><button class="btn sm" data-auto="${esc(t.id)}" ${t.auto && t.auto.revisado ? '' : 'data-pend="1"'}>Revisar documentos automáticamente</button></div>
       <div class="acciones">${Object.entries(t.documentos || {}).filter(([, v]) => v).map(([k, v]) => `<button class="btn sm ghost" data-doc-ver="${esc(v)}">Ver ${esc(k)}</button>`).join('')}</div>
       <div class="controles">${CONTROLES.map(([k, l]) => `<label class="chk"><input type="checkbox" data-control="${k}" data-id="${esc(t.id)}" ${(t.controles || {})[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
       <div class="acciones">${waBtn(t.telefono, `Hola ${t.nombre}, gracias por registrarte en VistoBueno ✓ Para verificarte, ¿podemos hablar 10 minutos hoy? Ten a mano tu cédula.`, 'Escribirle')}<button class="btn sm" data-ad="admin_verificar" data-id="${esc(t.id)}">Aprobar</button></div></div>`).join('')}` : ''}
@@ -263,34 +268,79 @@ async function vistaAdmin() {
   </main>`;
 }
 
-/* ---------------- Registro de técnicos ---------------- */
+/* ---------------- Registro de técnicos (por pasos) ---------------- */
+const PRUEBA = {
+  electricidad: [['Antes de cambiar un breaker, ¿qué haces primero?', ['Trabajo con cuidado con la corriente puesta', 'Bajo el principal y compruebo que no hay corriente', 'Mojo el tablero para enfriarlo']], ['Un breaker que salta cada vez que prenden el aire suele indicar…', ['Sobrecarga o breaker de menor capacidad', 'Que el aire está muy frío', 'Que falta pintar el tablero']], ['¿Con qué compruebas si un cable tiene tensión?', ['Con una linterna', 'Tocándolo con el dedo', 'Con multímetro o probador de tensión']]],
+  tomacorrientes: [['En una instalación de 110 V, el cable de tierra suele ser…', ['Rojo', 'Verde o desnudo', 'Azul']], ['Un tomacorriente que echa chispas al enchufar suele tener…', ['Contactos flojos o quemados', 'Demasiada pintura', 'Exceso de tierra']], ['Antes de abrir un tomacorriente debes…', ['Desenchufar la nevera', 'Nada, es poco voltaje', 'Cortar la corriente de ese circuito']]],
+  lavadoras: [['La lavadora llena pero no centrifuga. Una causa común es…', ['Poco jabón', 'Correa, motor o sensor de la tapa', 'Agua muy fría']], ['Si no bota el agua, primero revisas…', ['La bomba de desagüe y el filtro', 'El enchufe del televisor', 'La tapa del jabón']], ['Antes de abrir una lavadora…', ['La pones a centrifugar', 'La llenas de agua', 'La desenchufas y cierras el agua']]],
+  aires: [['En el mantenimiento de un split se limpia…', ['Solo el control', 'Filtros, serpentines y bandeja de drenaje', 'Solo la pared']], ['Si el aire gotea dentro de la casa, suele ser…', ['Drenaje tapado o mal nivelado', 'Exceso de frío normal', 'El control sin pilas']], ['Enfría poco y hay hielo en la tubería. Puede ser…', ['Mucho voltaje', 'La hora del día', 'Falta de gas o filtro sucio']]],
+  plomeria: [['Antes de cambiar un grifo…', ['Abres toda el agua', 'Cierras la llave de paso', 'Desconectas la luz']], ['Para sellar las roscas de una tubería se usa…', ['Teflón', 'Cinta adhesiva de papel', 'Pega blanca escolar']], ['Una mancha de humedad que crece en la pared suele indicar…', ['Pintura vieja', 'Mucho sol', 'Una fuga en la tubería']]],
+  pintura: [['Antes de pintar una pared con hongos o humedad…', ['Se pinta encima directo', 'Se limpia, se trata y se sella', 'Se moja más']], ['En una pared de friso nuevo, antes de la pintura va…', ['Un fondo o sellador', 'Agua con jabón', 'Nada']], ['Antes de pintar se protege…', ['Nada', 'Solo el techo', 'El piso, los muebles y los enchufes']]],
+};
+const REG = { paso: 1, datos: {}, servicios: [], fotos: [], prueba: {}, docs: {}, refs: [{}, {}] };
+const PASOS_REG = ['Tus datos', 'Tu oficio', 'Prueba rápida', 'Tu verificación', 'Enviar'];
 function vistaRegistro() {
-  return cabecera() + `<main class="wrap narrow">
-    <p class="eyebrow">Para técnicos</p>
-    <h2>Recibe trabajos con el pago apartado antes de salir</h2>
-    <p class="muted">Tú pones tu precio y lo cobras completo el mismo día que el cliente da el visto bueno. En la prueba no cobramos comisión.</p>
-    <form id="freg" class="form">
-      <label>Tu nombre y apellido<input id="rn" required autocomplete="name"></label>
-      <label>Tu WhatsApp<input id="rt" required inputmode="tel" placeholder="0414 000 0000"></label>
-      <label>Zona donde trabajas<input id="rz" required placeholder="Ej.: Caracas, El Paraíso y Montalbán"></label>
-      <fieldset class="checks">${SERVICIOS.map(x => `<label class="chk"><input type="checkbox" value="${x.id}"> ${esc(x.nombre)}</label>`).join('')}</fieldset>
-      <label>¿Cuántos años tienes en el oficio y qué haces?<textarea id="re" rows="3"></textarea></label>
-      <label>Dos clientes que te recomienden (nombre y teléfono)<textarea id="rr" rows="2"></textarea></label>
-      <label>Fotos de 3 trabajos tuyos<input id="rf" type="file" accept="image/*" multiple></label>
-      <div id="rprev" class="fotos"></div>
-      <div class="card suave"><h3>Tu verificación</h3><p class="muted">Los clientes te abren la puerta de su casa: por eso verificamos a cada técnico. Tus documentos solo los ve el equipo de verificación de VistoBueno y nunca se muestran en tu perfil.</p>
-        <label>Número de cédula<input id="rced" required inputmode="numeric" placeholder="V-12.345.678"></label>
-        <label>RIF (si lo tienes)<input id="rrif" placeholder="V-12345678-9"></label>
-        <label>Foto de tu cédula (por delante)<input type="file" data-doc="cedula" accept="image/*,application/pdf" required></label>
-        <label>Foto tuya sosteniendo la cédula<input type="file" data-doc="selfie" accept="image/*" capture="user" required></label>
-        <label>Comprobante de residencia (constancia o un recibo de servicio a tu nombre)<input type="file" data-doc="residencia" accept="image/*,application/pdf" required></label>
-        <label>Certificado de antecedentes penales (si ya lo tienes; si no, te ayudamos a sacarlo)<input type="file" data-doc="antecedentes" accept="image/*,application/pdf"></label>
-        <p class="fine" id="docestado"></p>
-      </div>
-      <p class="fine">Después te llamamos 10 minutos y llamamos a tus referencias. Cuando estés verificado te mandamos tu enlace por WhatsApp.</p>
-      <button class="btn big" type="submit">Enviar mi solicitud</button>
-    </form>
-  </main>`;
+  const p = REG.paso, d = REG.datos;
+  const barra = `<div class="pasos-reg"><div class="barra"><i style="width:${(p - 1) / (PASOS_REG.length - 1) * 100}%"></i></div><small>Paso ${p} de ${PASOS_REG.length} · ${PASOS_REG[p - 1]}</small></div>`;
+  let cuerpo = '';
+  if (p === 1) cuerpo = `<h2>Recibe trabajos con la plata apartada antes de salir</h2><p class="muted">Toma 5 minutos. Tú pones tu precio y no pagas comisión.</p>
+    <label>Tu nombre y apellido<input id="rn" value="${esc(d.nombre || '')}" autocomplete="name"></label>
+    <label>Tu WhatsApp<input id="rt" value="${esc(d.telefono || '')}" inputmode="tel" placeholder="0414 000 0000"></label>
+    <label>¿En qué zona trabajas?<input id="rz" value="${esc(d.zona || '')}" placeholder="Ej.: El Paraíso y Montalbán"></label>`;
+  if (p === 2) cuerpo = `<h2>¿Qué trabajos haces?</h2><p class="muted">Toca todos los que hagas.</p>
+    <div class="chips-sel">${SERVICIOS.map(x => `<button type="button" class="chip-sel ${REG.servicios.includes(x.id) ? 'on' : ''}" data-serv="${x.id}">${esc(x.nombre)}</button>`).join('')}</div>
+    <label>¿Cuántos años tienes en el oficio? (opcional)<input id="re" value="${esc(d.experiencia || '')}" placeholder="Ej.: 8 años, sobre todo aires split"></label>
+    <div class="subir"><span>📷 Fotos de 3 trabajos tuyos</span><small>${REG.fotos.length ? '✓ ' + REG.fotos.length + ' foto(s)' : 'Toca para elegirlas'}</small><input id="rf" type="file" accept="image/*" multiple></div>
+    <div class="fotos mini">${REG.fotos.map(u => `<img src="${esc(safeUrl(u))}" alt="">`).join('')}</div>`;
+  if (p === 3) cuerpo = `<h2>Prueba rápida del oficio</h2><p class="muted">Tres preguntas por oficio. Es para mostrarle al cliente que sabes.</p>
+    ${REG.servicios.slice(0, 2).map(sv => PRUEBA[sv].map(([q, ops], k) => `<fieldset class="preg"><legend>${esc(q)}</legend>${ops.map((o, i) => `<label class="opc"><input type="radio" name="${sv}-${k}" value="${i}" ${REG.prueba[sv + '-' + k] === i ? 'checked' : ''}> ${esc(o)}</label>`).join('')}</fieldset>`).join('')).join('')}`;
+  if (p === 4) {
+    const card = (k, t, extra = '') => `<div class="subir ${REG.docs[k] ? 'listo' : ''}"><span>${t}</span><small>${REG.docs[k] ? '✓ Guardado' : 'Toca para subir'}</small><input type="file" data-doc="${k}" ${extra}></div>`;
+    cuerpo = `<h2>Tu verificación</h2><p class="muted">Los clientes te abren la puerta de su casa, por eso verificamos a cada técnico. Tus documentos solo los ve el sistema de verificación y nunca salen en tu perfil.</p>
+    <label>Número de cédula<input id="rced" value="${esc(d.cedula || '')}" inputmode="numeric" placeholder="12345678"></label>
+    ${card('cedula', '🪪 Foto de tu cédula', 'accept="image/*"')}
+    ${card('selfie', '🤳 Foto tuya sosteniendo la cédula', 'accept="image/*" capture="user"')}
+    ${card('residencia', '🏠 Recibo de servicio o constancia a tu nombre', 'accept="image/*,application/pdf"')}
+    ${card('antecedentes', '📄 Antecedentes penales (puedes subirlo en 30 días)', 'accept="image/*,application/pdf"')}
+    <h3 style="margin-top:14px">Dos clientes que te recomienden</h3><p class="fine">Les mandamos un mensaje corto para confirmar.</p>
+    ${[0, 1].map(i => `<div class="row"><label>Nombre<input data-ref="${i}" data-k="nombre" value="${esc(REG.refs[i].nombre || '')}"></label><label>WhatsApp<input data-ref="${i}" data-k="telefono" inputmode="tel" value="${esc(REG.refs[i].telefono || '')}"></label></div>`).join('')}
+    <p class="fine" id="docestado"></p>`;
+  }
+  if (p === 5) cuerpo = `<h2>Último paso</h2><div class="card suave"><p><b>${esc(d.nombre)}</b> · ${esc(d.zona)}</p><p class="muted">${esc(REG.servicios.map(srv).join(' · '))}</p><p class="muted">${Object.keys(REG.docs).length} documentos · ${REG.fotos.length} fotos de trabajos</p></div>
+    <label class="chk grande"><input type="checkbox" id="racepto" ${d.acepto ? 'checked' : ''}> Acepto las <a href="#/condiciones-tecnicos" target="_blank">condiciones para técnicos</a> y que VistoBueno verifique mis datos.</label>`;
+  return cabecera() + `<main class="wrap narrow">${barra}<form id="freg" class="form" novalidate>${cuerpo}
+    <div class="nav-reg">${p > 1 ? '<button type="button" class="btn ghost" id="ratras">Atrás</button>' : ''}<button type="submit" class="btn big" id="rsig">${p < 5 ? 'Seguir' : 'Enviar mi solicitud'}</button></div></form></main>`;
+}
+function guardarPaso() {
+  const v = id => ($(id) ? $(id).value.trim() : undefined);
+  if (REG.paso === 1) Object.assign(REG.datos, { nombre: v('#rn'), telefono: v('#rt'), zona: v('#rz') });
+  if (REG.paso === 2) REG.datos.experiencia = v('#re');
+  if (REG.paso === 3) document.querySelectorAll('.preg input:checked').forEach(r => (REG.prueba[r.name] = +r.value));
+  if (REG.paso === 4) { REG.datos.cedula = v('#rced'); document.querySelectorAll('[data-ref]').forEach(i => (REG.refs[+i.dataset.ref][i.dataset.k] = i.value.trim())); }
+  if (REG.paso === 5) REG.datos.acepto = $('#racepto').checked;
+}
+function faltaPaso() {
+  const d = REG.datos;
+  if (REG.paso === 1 && (!d.nombre || !d.telefono || !d.zona)) return 'Completa tu nombre, tu WhatsApp y tu zona.';
+  if (REG.paso === 2 && !REG.servicios.length) return 'Toca al menos un trabajo que hagas.';
+  if (REG.paso === 2 && !REG.fotos.length) return 'Sube al menos una foto de un trabajo tuyo.';
+  if (REG.paso === 3 && REG.servicios.slice(0, 2).some(sv => PRUEBA[sv].some((_, k) => REG.prueba[sv + '-' + k] === undefined))) return 'Responde todas las preguntas.';
+  if (REG.paso === 4 && !d.cedula) return 'Escribe tu número de cédula.';
+  if (REG.paso === 4 && !(REG.docs.cedula && REG.docs.selfie && REG.docs.residencia)) return 'Sube la foto de tu cédula, tu foto con la cédula y el comprobante de residencia.';
+  if (REG.paso === 4 && REG.refs.some(r => !r.nombre || !r.telefono)) return 'Pon el nombre y el WhatsApp de dos clientes que te recomienden.';
+  if (REG.paso === 5 && !d.acepto) return 'Para enviar hay que aceptar las condiciones.';
+  return '';
+}
+function vistaCondicionesTecnicos() {
+  return cabecera() + `<main class="wrap narrow"><h2>Condiciones para técnicos</h2><div class="card"><p class="eyebrow">Borrador de la prueba</p><ol class="cond">
+    <li>Tú pones tu precio. VistoBueno solo te sugiere el valor normal del mercado.</li>
+    <li>En la prueba no cobramos comisión.</li>
+    <li>Te pagamos los materiales al empezar y el resto el día del visto bueno del cliente, o a las 72 horas si no responde.</li>
+    <li>Subes fotos de antes y después de cada trabajo.</li>
+    <li>Si el cliente reporta algo, vuelves sin costo. Si no hay acuerdo, decidimos con las fotos de los dos en 48 horas.</li>
+    <li>Aceptas que verifiquemos tu identidad, residencia, referencias y antecedentes. Tus documentos no se muestran en público.</li>
+    <li>Tus reseñas son de trabajos pagados por VistoBueno y quedan en tu perfil.</li>
+  </ol><p class="fine">Las condiciones definitivas se publican antes del lanzamiento oficial.</p></div><a class="btn" href="#/registro">Volver al registro</a></main>`;
 }
 
 /* ---------------- Condiciones ---------------- */
@@ -340,6 +390,73 @@ function msgTecnico(p, t) {
 }
 const msgBienvenida = t => `¡Bienvenido a VistoBueno, ${t.nombre}! ✓ Ya estás verificado. Este es tu enlace para ver trabajos de tu zona y mandar propuestas (guárdalo): ${BASE()}#/t/${t.token}`;
 
+/* ---------------- Referencias (enlace que recibe el cliente que recomienda) ---------------- */
+async function vistaReferencia(tk) {
+  const r = await store.vb('referencia_ver', { token: tk });
+  if (r.respondida) return cabecera() + '<main class="wrap narrow"><div class="card"><h3>✓ Ya respondiste</h3><p class="muted">¡Gracias por ayudarnos!</p></div></main>';
+  const sn = (n, t) => `<div class="sino" data-sn="${n}"><button type="button" data-v="si">Sí</button><button type="button" data-v="no">No</button></div>`;
+  return cabecera() + `<main class="wrap narrow"><p class="eyebrow">Referencia</p><h2>Hola ${esc(r.nombre)}, ¿nos ayudas con 3 respuestas?</h2>
+    <p class="muted">${esc(r.tecnico)} quiere trabajar con VistoBueno (${esc(r.servicios.map(srv).join(', '))}) y te puso como referencia.</p>
+    <form id="fref" class="form"><div class="card"><h3>¿${esc(r.tecnico)} hizo un trabajo para ti?</h3>${sn('trabajo')}</div>
+    <div class="card"><h3>¿Lo recomendarías a tu familia?</h3>${sn('recomienda')}</div>
+    <div class="card"><h3>¿Qué nota le das a su trabajo?</h3><div class="stars" id="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}">★</button>`).join('')}</div>
+    <label>Algo que quieras contar (opcional)<input id="refc"></label></div>
+    <button class="btn big" type="submit">Enviar</button></form></main>`;
+}
+
+/* ---------------- Revisión automática de documentos (corre en el panel) ---------------- */
+const cargarScript = src => new Promise((ok, mal) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.appendChild(el); });
+const FACE = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js', FACE_MODELOS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
+const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
+const normal = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
+async function imagenDe(url) { const img = new Image(); img.crossOrigin = 'anonymous'; img.src = url; await img.decode(); return img; }
+let motores = null;
+async function prepararMotores() {
+  if (motores) return motores;
+  await cargarScript(FACE); await cargarScript(TESS);
+  await faceapi.nets.ssdMobilenetv1.loadFromUri(FACE_MODELOS);
+  await faceapi.nets.faceLandmark68Net.loadFromUri(FACE_MODELOS);
+  await faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODELOS);
+  const ocr = await Tesseract.createWorker('spa');
+  return (motores = { ocr });
+}
+async function autoVerificar(t, avisar) {
+  const R = {};
+  const m = await prepararMotores();
+  const url = async k => (t.documentos && t.documentos[k] ? store.verDocumento(t.documentos[k]) : null);
+  const esPdf = k => /\.pdf$|^data:application\/pdf/.test((t.documentos || {})[k] || '');
+  // 1. Cara: la de la selfie con la de la cédula
+  avisar('Comparando la cara de la selfie con la cédula…');
+  try {
+    const [ced, sel] = await Promise.all([url('cedula'), url('selfie')]);
+    const caraDe = async u => { const img = await imagenDe(u); const all = await faceapi.detectAllFaces(img).withFaceLandmarks().withFaceDescriptors(); return all; };
+    const fc = await caraDe(ced), fs = await caraDe(sel);
+    if (fc.length && fs.length) {
+      let mejor = 9; for (const a of fc) for (const b of fs) mejor = Math.min(mejor, faceapi.euclideanDistance(a.descriptor, b.descriptor));
+      R.distancia = +mejor.toFixed(3); R.cara = mejor < 0.55;
+    } else { R.cara = false; R.nota_cara = 'No se vio una cara clara en ' + (!fc.length ? 'la cédula' : 'la selfie'); }
+  } catch (e) { R.cara = false; R.nota_cara = e.message; }
+  // 2. Número de cédula leído en la foto
+  avisar('Leyendo el número de la cédula…');
+  const dig = String(t.cedula || '').replace(/\D/g, '');
+  try { const { data } = await m.ocr.recognize(await url('cedula')); const leido = (data.text || '').replace(/[^\d]/g, ''); R.cedula_num = !!dig && leido.includes(dig); }
+  catch (e) { R.cedula_num = false; }
+  // 3. Residencia: el apellido en el comprobante
+  if (esPdf('residencia')) R.nota_residencia = 'Es PDF: revisar a mano';
+  else {
+    avisar('Leyendo el comprobante de residencia…');
+    try { const { data } = await m.ocr.recognize(await url('residencia')); const txt = normal(data.text); const partes = normal(t.nombre).split(/\s+/).filter(p => p.length > 2); R.residencia_nombre = partes.some(p => txt.includes(p)) || (!!dig && txt.replace(/\D/g, '').includes(dig)); }
+    catch (e) { R.residencia_nombre = false; }
+  }
+  // 4. Antecedentes: su cédula y "no registra"
+  if (t.documentos && t.documentos.antecedentes && !esPdf('antecedentes')) {
+    avisar('Leyendo el certificado de antecedentes…');
+    try { const { data } = await m.ocr.recognize(await url('antecedentes')); const txt = normal(data.text); R.antecedentes_ok = !!dig && txt.replace(/\D/g, '').includes(dig) && /no (registra|posee|presenta)/.test(txt); }
+    catch (e) { R.antecedentes_ok = false; }
+  }
+  return R;
+}
+
 /* ---------------- Eventos ---------------- */
 function enlazar(ruta, param) {
   const f = $('#fpedir');
@@ -376,25 +493,47 @@ function enlazar(ruta, param) {
   document.querySelectorAll('[data-ad]').forEach(b => b.onclick = async () => { b.disabled = true; await hacer(b.dataset.ad, { pedido_id: b.dataset.id, id: b.dataset.id }, () => render()); b.disabled = false; });
   document.querySelectorAll('[data-doc-ver]').forEach(b => b.onclick = async () => { try { const u = await store.verDocumento(b.dataset.docVer); const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; } catch (e) { aviso(e.message); } });
   document.querySelectorAll('[data-control]').forEach(c => c.onchange = () => hacer('admin_controles', { id: c.dataset.id, control: c.dataset.control, valor: c.checked }));
+  const fref = $('#fref');
+  if (fref) {
+    const resp = {}; let nota = 0;
+    fref.querySelectorAll('.sino').forEach(g => g.querySelectorAll('button').forEach(bt => bt.onclick = () => { resp[g.dataset.sn] = bt.dataset.v; g.querySelectorAll('button').forEach(x => x.classList.toggle('on', x === bt)); }));
+    fref.querySelectorAll('#stars button').forEach(bt => bt.onclick = () => { nota = +bt.dataset.n; fref.querySelectorAll('#stars button').forEach(x => x.classList.toggle('on', +x.dataset.n <= nota)); });
+    fref.onsubmit = async e => { e.preventDefault(); const r = await hacer('referencia_responder', { token: param, trabajo: resp.trabajo, recomienda: resp.recomienda, nota, comentario: $('#refc').value.trim() }); if (r) $('#app').innerHTML = cabecera() + '<main class="wrap narrow"><div class="card destacado"><h3>✓ ¡Gracias!</h3><p class="muted">Tu respuesta ayuda a que más familias contraten con confianza.</p></div></main>'; };
+  }
+  const correrAuto = async (id, b) => {
+    const d = await store.vb('admin_todo'); const t = d.tecnicos.find(x => x.id === id); if (!t) return;
+    const txt = m => { if (b) b.textContent = m; };
+    try { const res = await autoVerificar(t, txt); await hacer('admin_auto', { id, resultados: res }); aviso('Revisión automática lista ✓', 'ok'); render(); }
+    catch (e) { txt('Revisar documentos automáticamente'); aviso('La revisión automática no pudo correr: ' + e.message); }
+  };
+  document.querySelectorAll('[data-auto]').forEach(b => b.onclick = () => { b.disabled = true; correrAuto(b.dataset.auto, b); });
+  if (ruta === 'admin' && !window.__autoCorrio) {
+    window.__autoCorrio = true;
+    const pend = Array.from(document.querySelectorAll('[data-auto][data-pend]'));
+    (async () => { for (const b of pend) { b.disabled = true; await correrAuto(b.dataset.auto, b); } })();
+  }
   document.querySelectorAll('[data-asignar]').forEach(s => s.onchange = () => hacer('admin_asignar', { pedido_id: s.dataset.asignar, tecnico_id: s.value }, () => render()));
   document.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Enlace copiado ✓', 'ok'); } catch (e) { prompt('Copia este enlace:', b.dataset.copiar); } });
   const fg = $('#freg');
   if (fg) {
-    let subidas = [];
-    $('#rf').onchange = async e => { subidas = await leerFotos(e.target); $('#rprev').innerHTML = subidas.map(u => `<img src="${esc(safeUrl(u))}" alt="">`).join(''); };
-    const docs = {};
+    const rf = $('#rf'); if (rf) rf.onchange = async e => { $('.subir small') && ($('.subir small').textContent = 'Subiendo…'); REG.fotos = REG.fotos.concat(await leerFotos(e.target)).slice(0, 6); guardarPaso(); $('#app').innerHTML = vistaRegistro(); enlazar('registro'); };
+    fg.querySelectorAll('[data-serv]').forEach(b => b.onclick = () => { const k = b.dataset.serv; REG.servicios = REG.servicios.includes(k) ? REG.servicios.filter(x => x !== k) : REG.servicios.concat(k); b.classList.toggle('on'); });
     fg.querySelectorAll('input[data-doc]').forEach(inp => inp.onchange = async () => {
       const f = inp.files && inp.files[0]; if (!f) return;
-      $('#docestado').textContent = 'Subiendo documento…';
-      try { docs[inp.dataset.doc] = await store.subirDocumento(f); $('#docestado').textContent = '✓ Documento guardado'; }
-      catch (er) { $('#docestado').textContent = ''; aviso(er.message); }
+      const box = inp.closest('.subir'); box.querySelector('small').textContent = 'Subiendo…';
+      try { REG.docs[inp.dataset.doc] = await store.subirDocumento(f); box.classList.add('listo'); box.querySelector('small').textContent = '✓ Guardado'; }
+      catch (er) { box.querySelector('small').textContent = 'Toca para subir'; aviso(er.message); }
     });
+    const atras = $('#ratras'); if (atras) atras.onclick = () => { guardarPaso(); REG.paso--; $('#app').innerHTML = vistaRegistro(); enlazar('registro'); window.scrollTo(0, 0); };
     fg.onsubmit = async e => {
-      e.preventDefault(); const b = fg.querySelector('button[type=submit]'); b.disabled = true;
-      const servicios = Array.from(fg.querySelectorAll('fieldset input:checked')).map(x => x.value);
-      const r = await hacer('solicitud_tecnico', { nombre: $('#rn').value.trim(), telefono: $('#rt').value.trim(), zona: $('#rz').value.trim(), servicios, experiencia: $('#re').value.trim(), referencias: $('#rr').value.trim(), fotos: subidas, cedula: $('#rced').value.trim(), rif: $('#rrif').value.trim(), documentos: docs });
-      b.disabled = false;
-      if (r) $('#app').innerHTML = cabecera() + '<main class="wrap narrow"><div class="card destacado"><h3>✓ Recibimos tu solicitud</h3><p class="muted">Te escribimos por WhatsApp en estos días para una llamada corta. Cuando estés verificado te mandamos tu enlace para ver trabajos.</p><a class="btn" href="#/">Volver al inicio</a></div></main>';
+      e.preventDefault(); guardarPaso();
+      const falta = faltaPaso(); if (falta) return aviso(falta);
+      if (REG.paso < 5) { REG.paso++; $('#app').innerHTML = vistaRegistro(); enlazar('registro'); window.scrollTo(0, 0); return; }
+      const b = $('#rsig'); b.disabled = true; b.textContent = 'Enviando…';
+      const d = REG.datos;
+      const r = await hacer('solicitud_tecnico', { nombre: d.nombre, telefono: d.telefono, zona: d.zona, servicios: REG.servicios, experiencia: d.experiencia || '', fotos: REG.fotos, cedula: d.cedula, documentos: REG.docs, prueba: REG.prueba, referencias_lista: REG.refs, acepto: true });
+      b.disabled = false; b.textContent = 'Enviar mi solicitud';
+      if (r) { Object.assign(REG, { paso: 1, datos: {}, servicios: [], fotos: [], prueba: {}, docs: {}, refs: [{}, {}] }); $('#app').innerHTML = cabecera() + '<main class="wrap narrow"><div class="card destacado"><h3>✓ Recibimos tu solicitud</h3><p class="muted">Ahora verificamos tus documentos y les escribimos a tus referencias. Cuando todo esté listo te llega tu enlace por WhatsApp para ver trabajos de tu zona.</p><a class="btn" href="#/">Volver al inicio</a></div></main>'; }
     };
   }
   const ft = $('#ftec');
