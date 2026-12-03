@@ -1,0 +1,192 @@
+/* VistoBueno · capa de datos.
+   Dos motores con la misma interfaz:
+   - LocalStore: modo demo, todo en el navegador (localStorage). Sirve para probar el flujo sin cuentas.
+   - SupabaseStore: modo real, base de datos gratis en Supabase (ver supabase.sql y config.js).
+   Toda acción pasa por vb(accion, args) para que las reglas vivan en un solo lugar. */
+
+const SERVICIOS = [
+  { id: 'electricidad', nombre: 'Electricidad', sugerido: 'Breaker que se dispara 15–20 $ · revisión de tablero ~35 $' },
+  { id: 'tomacorrientes', nombre: 'Tomacorrientes e interruptores', sugerido: '8–12 $ por punto, materiales aparte' },
+  { id: 'lavadoras', nombre: 'Lavadoras', sugerido: 'Visita 10 $ · reparación general ~70 $, piezas aparte' },
+  { id: 'aires', nombre: 'Aire acondicionado', sugerido: 'Mantenimiento 20–40 $ · carga de gas 60–80 $ · instalación 180–350 $' },
+  { id: 'plomeria', nombre: 'Plomería', sugerido: 'Grifería 20–30 $ · fuga 100–150 $' },
+  { id: 'pintura', nombre: 'Pintura', sugerido: '20–25 $ por habitación (2,5–4 $/m²), materiales aparte' },
+];
+
+const ESTADOS = {
+  pedido: 'Buscando técnico',
+  propuesta: 'Propuesta recibida',
+  aceptado: 'Esperando tu pago',
+  pago_reportado: 'Confirmando tu pago',
+  apartado: 'Pago apartado',
+  en_trabajo: 'Trabajo en curso',
+  terminado: 'Trabajo terminado',
+  reclamo: 'Reclamo abierto',
+  finalizado: 'Visto bueno final',
+  pagado: 'Técnico pagado',
+  devuelto: 'Plata devuelta',
+  cancelado: 'Cancelado',
+};
+
+const TOPE_TEST = 150; // $ por trabajo en la prueba
+const HORAS_LIBERACION = 72;
+
+function token(n = 20) {
+  const a = new Uint8Array(n);
+  crypto.getRandomValues(a);
+  return Array.from(a, b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
+}
+const ahora = () => new Date().toISOString();
+
+/* Reglas del negocio, iguales en los dos motores (en Supabase están repetidas en SQL). */
+function aplicar(db, accion, a) {
+  const P = id => db.pedidos.find(p => p.id === id);
+  const PT = t => db.pedidos.find(p => p.token === t);
+  const T = t => db.tecnicos.find(x => x.token === t);
+  const err = m => { throw new Error(m); };
+  const hist = (p, texto) => (p.historial = p.historial || []).push({ t: ahora(), texto });
+  const publicoTecnico = tec => tec && {
+    id: tec.id, nombre: tec.nombre, servicios: tec.servicios, zona: tec.zona, verificado: tec.verificado,
+    trabajos: db.pedidos.filter(p => p.tecnico_id === tec.id && ['finalizado', 'pagado'].includes(p.estado)).length,
+    nota: (() => { const r = db.resenas.filter(r => r.tecnico_id === tec.id && r.de === 'cliente'); return r.length ? +(r.reduce((s, x) => s + x.nota, 0) / r.length).toFixed(1) : null; })(),
+  };
+  const vistaCliente = p => ({ ...p, cliente_tel: undefined, tecnico: publicoTecnico(db.tecnicos.find(t => t.id === p.tecnico_id)), resena: db.resenas.find(r => r.pedido_id === p.id && r.de === 'cliente') || null });
+
+  switch (accion) {
+    /* ---------- cliente ---------- */
+    case 'crear_pedido': {
+      if (!a.servicio || !a.descripcion || !a.zona || !a.cliente_nombre || !a.cliente_tel) err('Faltan datos del pedido.');
+      const p = { id: token(10), token: token(), creado: ahora(), estado: 'pedido', servicio: a.servicio, descripcion: a.descripcion, zona: a.zona,
+        cliente_nombre: a.cliente_nombre, cliente_tel: a.cliente_tel, fotos_pedido: a.fotos || [], fotos_antes: [], fotos_despues: [], historial: [] };
+      hist(p, 'Pedido creado');
+      db.pedidos.push(p);
+      return { id: p.id, token: p.token };
+    }
+    case 'ver_pedido': { const p = PT(a.token); if (!p) err('No encontramos ese pedido.'); return vistaCliente(p); }
+    case 'cliente_acepta': { const p = PT(a.token); if (!p || p.estado !== 'propuesta') err('Esta propuesta ya no se puede aceptar.'); p.estado = 'aceptado'; p.aceptado = ahora(); hist(p, 'Visto bueno para empezar'); return vistaCliente(p); }
+    case 'cliente_rechaza': { const p = PT(a.token); if (!p || p.estado !== 'propuesta') err('Esta propuesta ya no está abierta.'); p.estado = 'pedido'; p.precio = null; p.dia = null; p.materiales = null; p.tecnico_id = null; hist(p, 'Propuesta rechazada: buscamos otro técnico'); return vistaCliente(p); }
+    case 'cliente_pago': { const p = PT(a.token); if (!p || p.estado !== 'aceptado') err('Todavía no toca pagar.'); if (!a.referencia) err('Escribe la referencia del Pago Móvil.'); p.estado = 'pago_reportado'; p.pago_ref = a.referencia; hist(p, 'Cliente reportó su pago'); return vistaCliente(p); }
+    case 'cliente_visto_final': { const p = PT(a.token); if (!p || !['terminado', 'reclamo'].includes(p.estado)) err('El trabajo todavía no está terminado.'); p.estado = 'finalizado'; p.visto_final = ahora(); hist(p, 'Visto bueno final ✓✓'); return vistaCliente(p); }
+    case 'cliente_reclamo': { const p = PT(a.token); if (!p || p.estado !== 'terminado') err('Solo se reclama un trabajo terminado.'); if (!a.texto) err('Cuéntanos qué quedó mal.'); p.estado = 'reclamo'; p.reclamo = a.texto; hist(p, 'Reclamo: ' + a.texto); return vistaCliente(p); }
+    case 'cliente_cancela': { const p = PT(a.token); if (!p || !['pedido', 'propuesta', 'aceptado'].includes(p.estado)) err('Ya no se puede cancelar desde aquí: escríbenos.'); p.estado = 'cancelado'; hist(p, 'Cancelado por el cliente'); return vistaCliente(p); }
+    case 'cliente_resena': {
+      const p = PT(a.token); if (!p || !['finalizado', 'pagado'].includes(p.estado)) err('La reseña va después del visto bueno final.');
+      if (db.resenas.some(r => r.pedido_id === p.id && r.de === 'cliente')) err('Ya dejaste tu reseña.');
+      const nota = Math.max(1, Math.min(5, +a.nota || 0)); if (!nota) err('Elige de 1 a 5 estrellas.');
+      db.resenas.push({ id: token(10), pedido_id: p.id, tecnico_id: p.tecnico_id, de: 'cliente', nota, texto: a.texto || '', respuestas: a.respuestas || {}, servicio: p.servicio, precio: p.precio, fotos: p.fotos_despues.slice(0, 2), creado: ahora() });
+      return vistaCliente(p);
+    }
+    /* ---------- técnico ---------- */
+    case 'tecnico_panel': {
+      const t = T(a.ttoken); if (!t) err('Enlace de técnico no válido.');
+      const conContacto = ['apartado', 'en_trabajo', 'terminado', 'reclamo', 'finalizado', 'pagado'];
+      const mios = db.pedidos.filter(p => p.tecnico_id === t.id).map(p => ({ ...p, token: undefined, pago_ref: undefined, cliente_tel: conContacto.includes(p.estado) ? p.cliente_tel : null }));
+      const abiertos = db.pedidos.filter(p => p.estado === 'pedido' && !p.tecnico_id && t.servicios.includes(p.servicio)).map(p => ({ id: p.id, servicio: p.servicio, descripcion: p.descripcion, zona: p.zona, fotos_pedido: p.fotos_pedido, creado: p.creado }));
+      return { tecnico: { ...publicoTecnico(t), cobro: t.cobro }, mios, abiertos };
+    }
+    case 'tecnico_propuesta': {
+      const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p) err('Pedido no encontrado.');
+      if (p.estado !== 'pedido' || (p.tecnico_id && p.tecnico_id !== t.id)) err('Este pedido ya tiene propuesta.');
+      const precio = +a.precio; if (!(precio > 0)) err('Pon tu precio.'); if (precio + (+a.materiales || 0) > TOPE_TEST) err(`En la prueba el tope es ${TOPE_TEST} $ por trabajo, materiales incluidos.`);
+      if (!a.dia) err('Pon el día y la hora.');
+      Object.assign(p, { tecnico_id: t.id, precio, materiales: +a.materiales || 0, dia: a.dia, nota_tecnico: a.nota || '', estado: 'propuesta' }); hist(p, `Propuesta: ${precio} $ · ${a.dia}`);
+      return { ok: true };
+    }
+    case 'tecnico_inicio': { const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p || p.tecnico_id !== t.id || p.estado !== 'apartado') err('Solo se empieza con el pago apartado.'); if (!(a.fotos || []).length) err('Sube al menos una foto de antes.'); p.fotos_antes = a.fotos; p.estado = 'en_trabajo'; p.inicio = ahora(); hist(p, 'Trabajo iniciado (fotos de antes)'); return { ok: true }; }
+    case 'tecnico_termina': { const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p || p.tecnico_id !== t.id || !['en_trabajo', 'reclamo'].includes(p.estado)) err('Este trabajo no está en curso.'); if (!(a.fotos || []).length) err('Sube al menos una foto del trabajo terminado.'); p.fotos_despues = a.fotos; p.estado = 'terminado'; p.terminado = ahora(); hist(p, 'Trabajo terminado (fotos de después)'); return { ok: true }; }
+    case 'tecnico_resena': {
+      const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p || p.tecnico_id !== t.id || !['finalizado', 'pagado'].includes(p.estado)) err('Todavía no puedes reseñar este trabajo.');
+      if (db.resenas.some(r => r.pedido_id === p.id && r.de === 'tecnico')) err('Ya reseñaste a este cliente.');
+      db.resenas.push({ id: token(10), pedido_id: p.id, tecnico_id: t.id, de: 'tecnico', nota: Math.max(1, Math.min(5, +a.nota || 5)), texto: a.texto || '', creado: ahora() }); return { ok: true };
+    }
+    /* ---------- público ---------- */
+    case 'perfil_tecnico': {
+      const t = db.tecnicos.find(x => x.id === a.id); if (!t) err('Técnico no encontrado.');
+      return { tecnico: publicoTecnico(t), resenas: db.resenas.filter(r => r.tecnico_id === t.id && r.de === 'cliente').map(({ respuestas, ...r }) => r) };
+    }
+    /* ---------- panel (Armando) ---------- */
+    case 'admin_todo': return { pedidos: db.pedidos, tecnicos: db.tecnicos, resenas: db.resenas };
+    case 'admin_crear_tecnico': {
+      if (!a.nombre || !(a.servicios || []).length) err('Nombre y al menos un servicio.');
+      const t = { id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono || '', zona: a.zona || 'Caracas', servicios: a.servicios, verificado: !!a.verificado, cobro: a.cobro || '', creado: ahora() };
+      db.tecnicos.push(t); return t;
+    }
+    case 'admin_verificar': { const t = db.tecnicos.find(x => x.id === a.id); if (!t) err('No existe.'); t.verificado = !t.verificado; return t; }
+    case 'admin_asignar': { const p = P(a.pedido_id); if (!p || p.estado !== 'pedido') err('Solo se asigna un pedido sin propuesta.'); p.tecnico_id = a.tecnico_id || null; hist(p, 'Asignado a un técnico'); return p; }
+    case 'admin_confirmar_pago': { const p = P(a.pedido_id); if (!p || !['pago_reportado', 'aceptado'].includes(p.estado)) err('No hay pago por confirmar.'); p.estado = 'apartado'; p.apartado = ahora(); hist(p, 'Pago confirmado y apartado'); return p; }
+    case 'admin_pagar_tecnico': {
+      const p = P(a.pedido_id); if (!p) err('No existe.');
+      const vencido = p.estado === 'terminado' && (Date.now() - Date.parse(p.terminado)) / 36e5 >= HORAS_LIBERACION;
+      if (!(p.estado === 'finalizado' || vencido)) err('Se paga con el visto bueno final o a las 72 horas de terminado.');
+      p.estado = 'pagado'; p.pagado = ahora(); hist(p, vencido ? 'Liberado a las 72 horas y pagado al técnico' : 'Pagado al técnico'); return p;
+    }
+    case 'admin_devolver': { const p = P(a.pedido_id); if (!p || !['apartado', 'en_trabajo', 'terminado', 'reclamo', 'pago_reportado'].includes(p.estado)) err('No hay plata apartada que devolver.'); p.estado = 'devuelto'; p.devuelto = ahora(); hist(p, 'Plata devuelta al cliente'); return p; }
+    default: err('Acción desconocida: ' + accion);
+  }
+}
+
+class LocalStore {
+  constructor() { this.modo = 'demo'; this.key = 'vistobueno-demo-v1'; }
+  _load() {
+    let db; try { db = JSON.parse(localStorage.getItem(this.key)); } catch (e) { db = null; }
+    if (!db) { db = { pedidos: [], tecnicos: [], resenas: [] }; this._seed(db); }
+    return db;
+  }
+  _save(db) { try { localStorage.setItem(this.key, JSON.stringify(db)); } catch (e) { /* sin almacenamiento: la demo vive solo en esta pestaña */ this._mem = db; } }
+  _seed(db) {
+    db.tecnicos.push({ id: 'tecdemo1', token: 'tecnico-demo', nombre: 'Técnico de prueba', telefono: '', zona: 'Caracas', servicios: ['electricidad', 'tomacorrientes', 'lavadoras', 'aires'], verificado: true, cobro: 'Pago Móvil', creado: ahora() });
+  }
+  async vb(accion, args = {}) {
+    const db = this._mem || this._load();
+    const r = aplicar(db, accion, args);
+    this._save(db);
+    return JSON.parse(JSON.stringify(r ?? null));
+  }
+  async subirFoto(file) { return reducirFoto(file, 900, 0.7); }
+  async adminEntrar() { return true; }
+  reiniciar() { try { localStorage.removeItem(this.key); } catch (e) {} this._mem = null; }
+}
+
+class SupabaseStore {
+  constructor(url, key) {
+    this.modo = 'real';
+    this.sb = window.supabase.createClient(url, key);
+  }
+  async vb(accion, args = {}) {
+    const { data, error } = await this.sb.rpc('vb', { accion, args });
+    if (error) throw new Error(error.message.replace(/^.*?: /, ''));
+    return data;
+  }
+  async subirFoto(file) {
+    const blob = await reducirFoto(file, 1200, 0.75, true);
+    const path = `${new Date().toISOString().slice(0, 10)}/${token(16)}.jpg`;
+    const { error } = await this.sb.storage.from('fotos').upload(path, blob, { contentType: 'image/jpeg' });
+    if (error) throw new Error('No se pudo subir la foto: ' + error.message);
+    return this.sb.storage.from('fotos').getPublicUrl(path).data.publicUrl;
+  }
+  async adminEntrar(email, password) {
+    const { error } = await this.sb.auth.signInWithPassword({ email, password });
+    if (error) throw new Error('Correo o clave incorrectos.');
+    return true;
+  }
+  async adminSesion() { const { data } = await this.sb.auth.getSession(); return !!data.session; }
+}
+
+/* Achica la foto en el teléfono antes de guardarla (ahorra datos y espacio gratis). */
+function reducirFoto(file, max, calidad, comoBlob) {
+  return new Promise((res, rej) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      const k = Math.min(1, max / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      if (comoBlob) c.toBlob(b => b ? res(b) : rej(new Error('Foto no válida')), 'image/jpeg', calidad);
+      else res(c.toDataURL('image/jpeg', calidad));
+    };
+    img.onerror = () => rej(new Error('Esa foto no se pudo leer.'));
+    img.src = url;
+  });
+}
