@@ -203,6 +203,7 @@ class LocalStore {
   }
   async verDocumento(ref) { return ref; }
   async adminEntrar() { return true; }
+  async adminNivel() { return 'ok'; }
   reiniciar() { try { localStorage.removeItem(this.key); } catch (e) {} this._mem = null; }
 }
 
@@ -242,6 +243,32 @@ class SupabaseStore {
     return true;
   }
   async adminSesion() { const { data } = await this.sb.auth.getSession(); return !!data.session; }
+  /* Verificación en dos pasos del panel: clave + código de 6 números de la app del teléfono.
+     Devuelve 'sin-sesion' (pedir clave), 'inscribir' (primera vez: escanear QR), 'codigo' (pedir los 6 números) u 'ok'. */
+  async adminNivel() {
+    const { data: s } = await this.sb.auth.getSession();
+    if (!s.session) return 'sin-sesion';
+    const { data, error } = await this.sb.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (error) throw new Error('No se pudo revisar tu sesión.');
+    if (data.currentLevel === 'aal2') return 'ok';
+    const f = await this.sb.auth.mfa.listFactors();
+    return ((f.data && f.data.totp) || []).some(x => x.status === 'verified') ? 'codigo' : 'inscribir';
+  }
+  async adminInscribir() {
+    const f = await this.sb.auth.mfa.listFactors();
+    for (const x of ((f.data && f.data.all) || [])) if (x.status !== 'verified') await this.sb.auth.mfa.unenroll({ factorId: x.id });
+    const { data, error } = await this.sb.auth.mfa.enroll({ factorType: 'totp', issuer: 'VistoBueno', friendlyName: 'Panel ' + new Date().toISOString().slice(0, 10) });
+    if (error) throw new Error('No se pudo preparar el código QR: ' + error.message);
+    return { id: data.id, qr: data.totp.qr_code, secreto: data.totp.secret };
+  }
+  async adminVerificar(codigo, factorId) {
+    if (!/^\d{6}$/.test(codigo)) throw new Error('Escribe los 6 números de la app.');
+    if (!factorId) { const f = await this.sb.auth.mfa.listFactors(); const v = ((f.data && f.data.totp) || []).find(x => x.status === 'verified'); factorId = v && v.id; }
+    if (!factorId) throw new Error('No hay un teléfono vinculado.');
+    const { error } = await this.sb.auth.mfa.challengeAndVerify({ factorId, code: codigo });
+    if (error) throw new Error('Código incorrecto o vencido: prueba con el que aparece ahora.');
+  }
+  async adminSalir() { await this.sb.auth.signOut(); }
 }
 
 /* Achica la foto en el teléfono antes de guardarla (ahorra datos y espacio gratis). */

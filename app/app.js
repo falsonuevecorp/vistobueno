@@ -226,7 +226,23 @@ async function vistaPerfil(id) {
 
 /* ---------------- Panel (Armando) ---------------- */
 async function vistaAdmin() {
-  if (store.modo === 'real' && !(await store.adminSesion())) {
+  const nivel = store.modo === 'real' ? await store.adminNivel() : 'ok';
+  if (nivel === 'inscribir') {
+    const m = await store.adminInscribir(); window._vbFactor = m.id;
+    const qr = /^data:image\/svg\+xml/.test(m.qr) ? m.qr : '';
+    return cabecera() + `<main class="wrap narrow"><h2>Protege tu panel</h2><div class="card destacado form">
+      <p>Desde ahora, para entrar al panel hace falta tu clave y un código de 6 números que cambia cada 30 segundos en tu teléfono. Así, aunque alguien robe tu clave, no puede entrar.</p>
+      <p><b>1.</b> Instala <b>Google Authenticator</b> (o Microsoft Authenticator) en tu teléfono.</p>
+      <p><b>2.</b> En la app toca «+» → «Escanear un código QR» y escanea este:</p>
+      ${qr ? `<img src="${esc(qr)}" alt="Código QR para vincular tu teléfono" style="width:220px;height:220px;background:#fff;padding:10px;border-radius:14px;align-self:center">` : ''}
+      <p class="fine">¿No puedes escanear? Escribe esta clave en la app: <code style="word-break:break-all">${esc(m.secreto)}</code></p>
+      <form id="fmfa" class="form"><label><b>3.</b> Escribe el código de 6 números que te muestra la app<input id="mfac" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required></label><button class="btn big" type="submit">Vincular mi teléfono</button></form>
+    </div></main>`;
+  }
+  if (nivel === 'codigo') {
+    return cabecera() + `<main class="wrap narrow"><h2>Panel</h2><form id="fmfa" class="form card"><label>Código de 6 números de tu app (Google Authenticator)<input id="mfac" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="\\d{6}" required autofocus></label><button class="btn big" type="submit">Entrar</button><button class="link" type="button" id="msalir">Salir</button></form></main>`;
+  }
+  if (nivel === 'sin-sesion') {
     return cabecera() + `<main class="wrap narrow"><h2>Panel</h2><form id="flogin" class="form"><label>Correo<input id="em" type="email" required autocomplete="username"></label><label>Clave<input id="pw" type="password" required autocomplete="current-password"></label><button class="btn" type="submit">Entrar</button></form></main>`;
   }
   const d = await store.vb('admin_todo');
@@ -497,6 +513,8 @@ function enlazar(ruta, param) {
     b.disabled = false;
   });
   const fl = $('#flogin'); if (fl) fl.onsubmit = async e => { e.preventDefault(); try { await store.adminEntrar($('#em').value, $('#pw').value); render(); } catch (er) { aviso(er.message); } };
+  const fm = $('#fmfa'); if (fm) fm.onsubmit = async e => { e.preventDefault(); try { await store.adminVerificar($('#mfac').value.trim(), window._vbFactor); window._vbFactor = null; render(); } catch (er) { aviso(er.message); } };
+  const ms = $('#msalir'); if (ms) ms.onclick = async () => { await store.adminSalir(); render(); };
   document.querySelectorAll('[data-ad]').forEach(b => b.onclick = async () => { b.disabled = true; await hacer(b.dataset.ad, { pedido_id: b.dataset.id, id: b.dataset.id }, () => render()); b.disabled = false; });
   document.querySelectorAll('[data-doc-ver]').forEach(b => b.onclick = async () => { try { const u = await store.verDocumento(b.dataset.docVer); const w = window.open(u, '_blank', 'noopener'); if (!w) location.href = u; } catch (e) { aviso(e.message); } });
   document.querySelectorAll('[data-control]').forEach(c => c.onchange = () => hacer('admin_controles', { id: c.dataset.id, control: c.dataset.control, valor: c.checked }));
