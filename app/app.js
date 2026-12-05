@@ -223,6 +223,49 @@ const claseEstado = e => ['finalizado', 'pagado'].includes(e) ? 'ok' : ['propues
 const filaPedido = p => `<a class="fila" href="#/p/${esc(p.token)}"><span><b>${esc(srv(p.servicio))}</b><small>${fecha(p.creado)}${p.tecnico ? ' · ' + esc(p.tecnico) : ''}</small></span><em class="chip ${claseEstado(p.estado)}">${esc(ESTADOS[p.estado] || p.estado)}</em></a>`;
 const proximo = (href, titulo, texto, boton) => `<a class="card destacado siguiente" href="${esc(href)}"><p class="eyebrow">Lo próximo</p><h3>${esc(titulo)}</h3><p class="muted">${esc(texto)}</p><span class="btn">${esc(boton)} →</span></a>`;
 
+
+/* ---------------- Panel del cliente (diseño v2) ---------------- */
+const IC = {
+  electricidad: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>',
+  tomacorrientes: '<path d="M8 3v5M16 3v5M5.5 8h13v3.5a6.5 6.5 0 0 1-13 0V8zM12 18v3.5"/>',
+  lavadoras: '<rect x="4" y="2.5" width="16" height="19" rx="3"/><circle cx="12" cy="13.5" r="4.2"/><path d="M7.5 6h.01M10.5 6h.01"/>',
+  aires: '<path d="M12 2.5v19M4 7.2l16 9.6M4 16.8l16-9.6M9.5 4l2.5 2.5L14.5 4M9.5 20l2.5-2.5 2.5 2.5"/>',
+  plomeria: '<path d="M12 3s6.2 6.6 6.2 11.2a6.2 6.2 0 0 1-12.4 0C5.8 9.6 12 3 12 3z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
+  pintura: '<rect x="3.5" y="3.5" width="13" height="5.5" rx="1.5"/><path d="M16.5 6.2h3v5.3H11v3.2"/><rect x="9.6" y="14.7" width="2.8" height="6.8" rx="1"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/>',
+  escudo: '<path d="M12 3 4.8 6v5.6c0 4.5 3 8 7.2 9.4 4.2-1.4 7.2-4.9 7.2-9.4V6L12 3z"/><path d="m8.8 12 2.3 2.3 4.2-4.6"/>',
+  vuelve: '<path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 3.5V8h4.5M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20.5V16h-4.5"/>',
+  casa: '<path d="M3.5 11 12 4l8.5 7"/><path d="M6 9.5V20h12V9.5"/>',
+  mas: '<path d="M12 5v14M5 12h14"/>',
+  yo: '<circle cx="12" cy="8.5" r="4"/><path d="M4.5 20.5a7.5 7.5 0 0 1 15 0"/>',
+  flecha: '<path d="m9 5.5 6.5 6.5L9 18.5"/>',
+  atras: '<path d="M15 5.5 8.5 12l6.5 6.5"/>',
+  puerta: '<rect x="5.5" y="3" width="13" height="18" rx="1.5"/><path d="M15 12h.01"/>'
+};
+const ico = (k, c = '') => `<svg class="ico ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || IC.casa}</svg>`;
+const NOMBRE_CORTO = { tomacorrientes: 'Tomacorrientes', aires: 'Aire acondicionado' };
+const PASO_DE = { pedido: 0, propuesta: 1, aceptado: 2, pago_reportado: 2, apartado: 3, en_trabajo: 3, terminado: 4, reclamo: 4, finalizado: 5, pagado: 5 };
+const PASOS_NOMBRE = ['Pedido enviado', 'Propuesta recibida', 'Visto bueno para empezar', 'Pago apartado', 'Trabajo terminado', 'Visto bueno final'];
+const hace = iso => { if (!iso) return ''; const m = Math.max(0, (Date.now() - new Date(iso)) / 6e4); return m < 1 ? 'ahora' : m < 60 ? `hace ${Math.round(m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : m < 2880 ? 'ayer' : `hace ${Math.round(m / 1440)} días`; };
+const segs = estado => { const i = PASO_DE[estado]; if (i == null) return ''; return `<div class="cx-segs" role="img" aria-label="Paso ${i + 1} de 6">${PASOS_NOMBRE.map((_, k) => `<i class="${k < i || (k === i && i === 5) ? 'ok' : k === i ? 'ya' : ''}"></i>`).join('')}</div>`; };
+const iniciales = n => esc((n || '').split(' ').filter(Boolean).map(x => x[0]).join('').slice(0, 2).toUpperCase());
+const cxServicios = () => `<div class="cx-serv">${SERVICIOS.map(x => `<a href="#/pedir/${x.id}"><span>${ico(x.id)}</span><b>${esc(NOMBRE_CORTO[x.id] || x.nombre)}</b></a>`).join('')}</div>`;
+const cxProteccion = () => `<div class="cx-prot">
+  <div>${ico('lock')}<b>Tu pago queda apartado</b><small>No le llega al profesional hasta que tú das el visto bueno.</small></div>
+  <div>${ico('escudo')}<b>Profesionales revisados</b><small>Cédula, dirección, antecedentes penales y referencias.</small></div>
+  <div>${ico('vuelve')}<b>Si queda mal, vuelve</b><small>Lo arregla sin cobrarte más, o te devolvemos tu dinero.</small></div></div>`;
+const cxNav = activo => `<nav class="cx-nav" aria-label="Menú">
+  <a href="#/mis" class="${activo === 'mis' ? 'on' : ''}">${ico('casa')}<span>Inicio</span></a>
+  <a href="#/pedir" class="cx-nav-pedir">${ico('mas')}<span>Pedir</span></a>
+  <a href="#/mis" data-ir="cx-cuenta" class="${activo === 'cuenta' ? 'on' : ''}">${ico('yo')}<span>Mi cuenta</span></a></nav>`;
+const cxFila = p => {
+  const tot = totalP(p);
+  return `<a class="cx-ped" href="#/p/${esc(p.token)}">
+    <span class="cx-ped-ic">${ico(p.servicio)}</span>
+    <span class="cx-ped-txt"><b>${esc(NOMBRE_CORTO[p.servicio] || srv(p.servicio))}</b><small>${p.tecnico ? esc(p.tecnico) + ' · ' : ''}${hace(p.creado)}</small><em class="chip ${claseEstado(p.estado)}">${esc(ESTADOS[p.estado] || p.estado)}</em>${CERRADOS.includes(p.estado) ? '' : segs(p.estado)}</span>
+    <span class="cx-ped-der">${tot ? `<b>${dinero(tot)}</b>` : ''}${ico('flecha', 'cx-chev')}</span></a>`;
+};
+
 function siguienteCliente(ps) {
   const p = ['terminado', 'propuesta', 'aceptado', 'apartado', 'en_trabajo', 'reclamo', 'pago_reportado', 'pedido'].map(e => ps.find(x => x.estado === e)).find(Boolean);
   if (!p) return '';
@@ -237,16 +280,35 @@ function siguienteCliente(ps) {
     pago_reportado: ['Estamos confirmando tu pago', 'En cuanto lo veamos queda apartado y el profesional te escribe por WhatsApp.', 'Ver mi pedido'],
     pedido: ['Buscando a tu profesional', 'Un profesional verificado de tu zona te manda su precio y su día. Te avisamos por WhatsApp.', 'Ver mi pedido']
   }[p.estado];
-  return proximo('#/p/' + p.token, ...T);
+  const [titulo, texto, boton] = T;
+  const i = PASO_DE[p.estado] || 0;
+  return `<a class="cx-prox" href="#/p/${esc(p.token)}">
+    <div class="cx-prox-top"><span class="cx-vivo">Lo próximo</span><small>Paso ${i + 1} de 6</small></div>
+    <h3>${esc(titulo)}</h3><p>${esc(texto)}</p>${segs(p.estado)}
+    <div class="cx-prox-pie">${p.tecnico ? `<span class="cx-av">${iniciales(p.tecnico)}</span><span class="cx-prox-quien"><b>${esc(p.tecnico)}</b><small>${esc(NOMBRE_CORTO[p.servicio] || srv(p.servicio))}</small></span>` : `<span class="cx-ped-ic sm">${ico(p.servicio)}</span><span class="cx-prox-quien"><b>${esc(NOMBRE_CORTO[p.servicio] || srv(p.servicio))}</b><small>${hace(p.creado)}</small></span>`}<span class="cx-btn">${esc(boton)} ${ico('flecha')}</span></div></a>`;
 }
 function panelCliente(ps) {
-  if (!ps.length) return `<div class="card destacado"><h3>¿Qué se dañó en tu casa?</h3><p class="muted">Mandas una foto, recibes propuestas de profesionales verificados y solo se les paga cuando ves el trabajo listo.</p><a class="btn big" href="#/pedir">Pedir mi primer arreglo</a></div>`;
-  const listos = ps.filter(p => ['finalizado', 'pagado'].includes(p.estado));
-  return siguienteCliente(ps) + `<div class="tiles tres">
-    ${tile(dinero(suma(ps.filter(p => DINERO_APARTADO.includes(p.estado)), totalP)), 'Apartado ahora', 'Sigue siendo tuyo hasta tu visto bueno')}
-    ${tile(ps.filter(p => !CERRADOS.includes(p.estado)).length, 'Pedidos en curso')}
-    ${tile(listos.length, 'Arreglos listos', listos.length ? dinero(suma(listos, totalP)) + ' en total' : 'Aquí verás cada arreglo terminado')}</div>
-    <h3 class="sec">Mis pedidos</h3>${ps.map(filaPedido).join('')}<a class="btn ghost" href="#/pedir">Pedir otro arreglo</a>`;
+  if (!ps.length) return `<div class="cx-hero">
+      <span class="cx-pill">${ico('lock')} Prueba de lanzamiento en Caracas</span>
+      <h3>¿Qué se dañó en tu casa?</h3>
+      <p>Mandas una foto, un profesional revisado te dice su precio y tu dinero queda guardado con nosotros hasta que veas el trabajo listo.</p>
+      <a class="cx-cta" href="#/pedir">${ico('mas')} Pedir mi primer arreglo</a></div>
+    <h3 class="cx-sec">¿Qué arreglamos?</h3>${cxServicios()}
+    <h3 class="cx-sec">Así te cuidamos</h3>${cxProteccion()}`;
+  const apartado = suma(ps.filter(p => DINERO_APARTADO.includes(p.estado)), totalP);
+  const enCurso = ps.filter(p => !CERRADOS.includes(p.estado)), listos = ps.filter(p => ['finalizado', 'pagado'].includes(p.estado));
+  const orden = ps.slice().sort((a, b) => (CERRADOS.includes(a.estado) - CERRADOS.includes(b.estado)) || (new Date(b.creado) - new Date(a.creado)));
+  return `<div class="cx-hero">
+      <div class="cx-hero-top"><span class="cx-pill">${ico('lock')} Tu dinero protegido</span></div>
+      <div class="cx-monto">${dinero(apartado)}</div>
+      <p>${apartado ? 'Guardado con nosotros. Sigue siendo tuyo hasta que des tu visto bueno.' : 'Cuando pagues un arreglo, aquí verás el dinero guardado hasta tu visto bueno.'}</p>
+      <div class="cx-kpis"><div><b>${enCurso.length}</b><small>en curso</small></div><div><b>${listos.length}</b><small>arreglos listos</small></div><div><b>${dinero(suma(listos, totalP))}</b><small>pagado en total</small></div></div>
+      <a class="cx-cta" href="#/pedir">${ico('mas')} Pedir un arreglo</a></div>
+    ${siguienteCliente(ps)}
+    <div class="cx-sec-row"><h3 class="cx-sec">Mis arreglos</h3><small>${ps.length}</small></div>
+    <div class="cx-lista">${orden.map(cxFila).join('')}</div>
+    <h3 class="cx-sec">¿Algo más que arreglar?</h3>${cxServicios()}
+    <h3 class="cx-sec">Así te cuidamos</h3>${cxProteccion()}`;
 }
 function siguientePro(d, tt) {
   const m = d.mios || [], ab = d.abiertos || [];
@@ -288,14 +350,15 @@ async function vistaMis() {
   const dos = pro && cli;
   const bloques = c.rol === 'pro' ? [[pro, 'Como profesional'], [cli, 'Como cliente']] : [[cli, 'Como cliente'], [pro, 'Como profesional']];
   const n = nombreLlave();
-  return cabecera(`<button type="button" class="toplink link" id="csalir">Salir</button>`) + `<main class="wrap narrow">
-    <h2>Hola${primerNombre() ? ', ' + esc(primerNombre()) : ''} 👋</h2>
-    <p class="muted" style="margin:4px 0 16px">${c.rol === 'pro' ? 'Tus trabajos y tu dinero, en un solo lugar.' : 'Tus arreglos y tu dinero, en un solo lugar.'}</p>
+  const esCliente = c.rol !== 'pro';
+  return cabecera(`<button type="button" class="toplink link" id="csalir">Salir</button>`) + `<main class="wrap narrow ${esCliente ? 'cx' : ''}">
+    <div class="cx-hola"><span class="cx-av lg">${iniciales(c.nombre || primerNombre() || c.email)}</span><div><h2>Hola${primerNombre() ? ', ' + esc(primerNombre()) : ''}</h2>
+    <p class="muted">${c.rol === 'pro' ? 'Tus trabajos y tu dinero, en un solo lugar.' : 'Tus arreglos y tu dinero, en un solo lugar.'}</p></div></div>
     ${bloques.filter(([h]) => h).map(([h, t]) => `<section class="bloque">${dos ? `<h3 class="sec">${t}</h3>` : ''}${h}</section>`).join('')}
-    <div class="card suave seg"><p class="eyebrow">Tu seguridad</p><p><b>${esc(c.email)}</b></p>
+    <div class="card suave seg" id="cx-cuenta"><p class="eyebrow">Tu cuenta y tu seguridad</p><p><b>${esc(c.email)}</b></p>
       <p class="muted">${c.llave ? '✓ Entras con ' + esc(n) + ': nadie más puede entrar a tu cuenta, aunque sepa tu correo.' : 'Hoy entras con un código al correo.'}</p>
       ${c.llave ? '' : `<button type="button" class="btn" id="lact2">Activar ${esc(n)}</button> `}<button type="button" class="btn ghost" id="csalir2">Salir de mi cuenta</button></div>
-  </main>`;
+  </main>${esCliente ? cxNav('mis') : ''}`;
 }
 
 /* ---------------- Inicio ---------------- */
@@ -328,7 +391,7 @@ function vistaPedir(cupo) {
     <form id="fpedir" class="form">
       <label>¿Dónde es el trabajo?<select id="municipio" required><option value="">Elige tu municipio…</option>${MUNICIPIOS.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}<option value="otra">Otra ciudad de Venezuela</option></select></label>
       <div id="restopedido">
-      <label>Servicio<select id="servicio" required>${SERVICIOS.map(s => `<option value="${s.id}">${esc(s.nombre)}</option>`).join('')}</select></label>
+      <label>Servicio<select id="servicio" required>${SERVICIOS.map(s => `<option value="${s.id}" ${(location.hash.split('/')[2] || '') === s.id ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select></label>
       <label>Cuéntanos qué pasa<textarea id="descripcion" rows="3" required placeholder="Ej.: el aire del cuarto enfría poco y gotea"></textarea></label>
       <label>Fotos o capturas (hasta 4)<input id="fotos" type="file" accept="image/*" multiple></label>
       <div id="prev" class="fotos"></div>
@@ -389,15 +452,16 @@ async function vistaPedido(tk) {
     case 'devuelto': accion = `<div class="card"><h3>Te devolvimos tu dinero</h3><p class="muted">Lamentamos que no se hiciera. Puedes pedir de nuevo cuando quieras.</p><a class="btn" href="#/pedir">Pedir de nuevo</a></div>`; break;
     case 'cancelado': accion = `<div class="card"><h3>Pedido cancelado</h3><a class="btn" href="#/pedir">Pedir otro arreglo</a></div>`; break;
   }
-  return cabecera() + `<main class="wrap narrow">
-    <p class="eyebrow">${esc(srv(p.servicio))} · ${esc(p.zona)}</p>
-    <h2>${esc(ESTADOS[p.estado] || p.estado)}</h2>
-    ${linea(p.estado)}
+  const i = PASO_DE[p.estado];
+  return cabecera() + `<main class="wrap narrow cx cx-pedido">
+    <a class="cx-volver" href="#/mis">${ico('atras')} Mis arreglos</a>
+    <div class="cx-ped-head"><span class="cx-ped-ic lg">${ico(p.servicio)}</span><div><small>${esc(NOMBRE_CORTO[p.servicio] || srv(p.servicio))} · ${esc(p.zona)}</small><h2>${esc(ESTADOS[p.estado] || p.estado)}</h2></div></div>
+    ${i != null ? `<div class="cx-paso"><div class="cx-paso-top"><b>Paso ${i + 1} de 6</b><small>${esc(PASOS_NOMBRE[i])}</small></div>${segs(p.estado)}${i < 5 ? `<small class="cx-luego">Después: ${esc(PASOS_NOMBRE[i + 1])}</small>` : ''}</div>` : ''}
     ${accion}
-    <div class="card suave"><h3>Tu pedido</h3><p>${esc(p.descripcion)}</p>${fotos(p.fotos_pedido)}
-      <ul class="hist">${(p.historial || []).slice().reverse().map(h => `<li><span>${fecha(h.t)}</span>${esc(h.texto)}</li>`).join('')}</ul></div>
+    <div class="card cx-detalle"><h3>Tu pedido</h3><p>${esc(p.descripcion)}</p>${fotos(p.fotos_pedido)}
+      <ul class="cx-hist">${(p.historial || []).slice().reverse().map(h => `<li><b>${esc(h.texto)}</b><small>${fecha(h.t)}</small></li>`).join('')}</ul></div>
     <p class="fine">Guarda este enlace: es tu seguimiento.</p>
-  </main>`;
+  </main>${CUENTA && CUENTA.rol !== 'pro' ? cxNav('') : ''}`;
 }
 
 /* ---------------- Técnico ---------------- */
@@ -728,6 +792,11 @@ async function autoVerificar(t, avisar) {
 
 /* ---------------- Eventos ---------------- */
 function enlazar(ruta, param) {
+  document.querySelectorAll('[data-ir]').forEach(a => a.onclick = e => {
+    e.preventDefault();
+    const ir = () => { const el = document.getElementById(a.dataset.ir); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
+    if ((location.hash || '').startsWith('#/mis')) ir(); else { location.hash = '#/mis'; setTimeout(ir, 700); }
+  });
   const f = $('#fpedir');
   if (f) {
     let subidas = [];
