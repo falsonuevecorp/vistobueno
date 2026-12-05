@@ -55,11 +55,48 @@ function barraDemo() {
 }
 const cabecera = (extra = '') => `${barraDemo()}<header class="top"><a class="mark" href="#/"><i>✓✓</i>vistobueno</a>${extra}</header>`;
 
+const invitacion = () => { try { return localStorage.getItem('vb-invita') || ''; } catch (e) { return ''; } };
+function vistaListaEspera() {
+  return cabecera() + `<main class="wrap narrow"><div id="lesp">
+    <h2>Pronto abrimos la entrada para profesionales</h2>
+    <p class="muted">Ahora mismo VistoBueno solo está recibiendo clientes. Déjanos tus datos y te escribimos apenas abramos las postulaciones, para que seas de los primeros en recibir trabajos.</p>
+    <form id="fesp" class="form" novalidate>
+      <label>Tu nombre y apellido<input id="en" autocomplete="name" maxlength="80" placeholder="Ej. José Pérez"></label>
+      <label>Tu ciudad<input id="ec" autocomplete="address-level2" maxlength="60" placeholder="Ej. Caracas"></label>
+      <label>Tu correo<input id="ee" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="tucorreo@gmail.com"></label>
+      <label>Tu teléfono (WhatsApp)<input id="et" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="0414 123 4567"></label>
+      <button class="btn grande" type="submit">Anotarme en la lista</button>
+    </form>
+    <p class="muted" style="margin-top:18px">¿Necesitas un arreglo en tu casa? <a href="#/pedir">Pide uno aquí</a>.</p>
+  </div></main>`;
+}
+function enlazarListaEspera() {
+  const f = $('#fesp'); if (!f) return;
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const v = id => ($(id).value || '').trim();
+    const datos = { nombre: v('#en'), ciudad: v('#ec'), correo: v('#ee'), telefono: v('#et') };
+    if (!datos.nombre.includes(' ')) return aviso('Escribe tu nombre y apellido.');
+    if (datos.ciudad.length < 3) return aviso('Escribe tu ciudad.');
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(datos.correo)) return aviso('Escribe un correo válido.');
+    if (datos.telefono.replace(/\D/g, '').length < 10) return aviso('Escribe tu teléfono completo, por ejemplo 0414 123 4567.');
+    const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Anotando…';
+    const r = await hacer('lista_espera', datos);
+    if (!r) { b.disabled = false; b.textContent = 'Anotarme en la lista'; return; }
+    $('#lesp').innerHTML = `<div class="bienvenida"><span class="ok-grande">✓</span><h2>¡Listo, ya estás en la lista!</h2>
+      <p class="muted">Cuando abramos las postulaciones te escribimos a tu correo y a tu WhatsApp. No tienes que hacer nada más.</p>
+      <a class="btn" href="../">Volver al inicio</a></div>`;
+  };
+}
+
 async function render() {
   const [, ruta, param] = (location.hash || '#/').split('/');
   const app = $('#app');
   window.scrollTo(0, 0);
   try {
+    /* v9: postulaciones de profesionales cerradas; solo entra quien trae su enlace de invitación (#/registro/<código>) */
+    if (ruta === 'registro' && param && /^[A-Za-z0-9]{6,40}$/.test(param)) { try { localStorage.setItem('vb-invita', param); } catch (e) {} }
+    if (ruta === 'registro' && !invitacion()) { app.innerHTML = vistaListaEspera(); enlazarListaEspera(); return; }
     /* v6: pedir, registrarse como técnico, ver un pedido o ver trabajos exige cuenta (correo con código + Face ID o huella) */
     if (['pedir', 'registro', 'p', 't', 'mis'].includes(ruta)) {
       const c = await store.cuenta();
@@ -441,6 +478,7 @@ async function vistaAdmin() {
       <div class="acciones">${Object.entries(t.documentos || {}).filter(([, v]) => v).map(([k, v]) => `<button class="btn sm ghost" data-doc-ver="${esc(v)}">Ver ${esc(k)}</button>`).join('')}</div>
       <div class="controles">${CONTROLES.map(([k, l]) => `<label class="chk"><input type="checkbox" data-control="${k}" data-id="${esc(t.id)}" ${(t.controles || {})[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
       <div class="acciones">${waBtn(t.telefono, `Hola ${t.nombre}, gracias por registrarte en VistoBueno ✓ Para verificarte, ¿podemos hablar 10 minutos hoy? Ten a mano tu cédula.`, 'Escribirle')}<button class="btn sm" data-ad="admin_verificar" data-id="${esc(t.id)}">Aprobar</button></div></div>`).join('')}` : ''}
+    ${(d.lista_espera || []).length ? `<h2>Lista de espera de profesionales (${d.lista_espera.length})</h2>${d.lista_espera.map(x => `<div class="card fila"><div class="fhead"><b>${esc(x.nombre)}</b> · ${esc(x.ciudad)}</div><p class="muted">${esc(x.correo)} · ${esc(x.telefono)} · ${esc(String(x.creado || '').slice(0, 10))}</p></div>`).join('')}` : ''}
     <h2>Técnicos verificados</h2>
     ${d.tecnicos.filter(t => t.verificado).map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado ${t.verificado ? 'e-pagado' : 'e-pedido'}">${t.verificado ? 'Verificado' : 'Sin verificar'}</span></div><p class="muted">${esc(t.servicios.map(srv).join(' · '))}${t.telefono ? ' · ' + esc(t.telefono) : ''}</p>
       <div class="acciones"><button class="btn sm ghost" data-ad="admin_verificar" data-id="${esc(t.id)}">${t.verificado ? 'Quitar verificación' : 'Marcar verificado'}</button>${waBtn(t.telefono, msgBienvenida(t), 'Mandarle su enlace')}<button class="btn sm ghost" data-copiar="${esc(base + '#/t/' + t.token)}">Copiar enlace del técnico</button></div></div>`).join('') || '<p class="muted">Todavía no hay técnicos verificados.</p>'}
@@ -740,7 +778,7 @@ function enlazar(ruta, param) {
       if (REG.paso < 5) { REG.paso++; $('#app').innerHTML = vistaRegistro(); enlazar('registro'); window.scrollTo(0, 0); return; }
       const b = $('#rsig'); b.disabled = true; b.textContent = 'Enviando…';
       const d = REG.datos;
-      const r = await hacer('solicitud_tecnico', { nombre: d.nombre, telefono: d.telefono, zona: d.zona, servicios: REG.servicios, experiencia: d.experiencia || '', fotos: REG.fotos, cedula: d.cedula, antecedentes_fecha: d.antecedentes_fecha, documentos: REG.docs, prueba: REG.prueba, referencias_lista: REG.refs, acepto: true });
+      const r = await hacer('solicitud_tecnico', { invitacion: invitacion(), nombre: d.nombre, telefono: d.telefono, zona: d.zona, servicios: REG.servicios, experiencia: d.experiencia || '', fotos: REG.fotos, cedula: d.cedula, antecedentes_fecha: d.antecedentes_fecha, documentos: REG.docs, prueba: REG.prueba, referencias_lista: REG.refs, acepto: true });
       b.disabled = false; b.textContent = 'Enviar mi solicitud';
       if (r) {
         const nom = (d.nombre || '').split(' ')[0];

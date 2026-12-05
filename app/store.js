@@ -111,7 +111,16 @@ function aplicar(db, accion, a) {
       return { tecnico: publicoTecnico(t), resenas: db.resenas.filter(r => r.tecnico_id === t.id && r.de === 'cliente').map(({ respuestas, ...r }) => r) };
     }
     /* ---------- panel (Armando) ---------- */
-    case 'admin_todo': return { pedidos: db.pedidos, tecnicos: db.tecnicos, resenas: db.resenas };
+    case 'admin_todo': return { pedidos: db.pedidos, tecnicos: db.tecnicos, resenas: db.resenas, lista_espera: db.lista_espera || [] };
+    case 'lista_espera': {
+      if (!(a.nombre || '').trim().includes(' ')) err('Escribe tu nombre y apellido.');
+      if ((a.ciudad || '').trim().length < 3) err('Escribe tu ciudad.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.correo || '')) err('Escribe un correo válido.');
+      if (String(a.telefono || '').replace(/\D/g, '').length < 10) err('Escribe tu teléfono completo, por ejemplo 0414 123 4567.');
+      db.lista_espera = db.lista_espera || [];
+      if (!db.lista_espera.some(x => x.correo === a.correo.toLowerCase())) db.lista_espera.unshift({ nombre: a.nombre.trim(), ciudad: a.ciudad.trim(), correo: a.correo.toLowerCase(), telefono: a.telefono.trim(), creado: new Date().toISOString() });
+      return { ok: true };
+    }
     case 'solicitud_tecnico': {
       if (!a.nombre || !a.telefono || !(a.servicios || []).length) err('Pon tu nombre, tu WhatsApp y al menos un servicio.');
       if (!(a.fotos || []).length) err('Sube al menos una foto de un trabajo tuyo.');
