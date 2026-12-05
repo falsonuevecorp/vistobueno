@@ -2,6 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https://iewmijudunqvettjjnfr.supabase.co; connect-src 'self' https://iewmijudunqvettjjnfr.supabase.co wss://iewmijudunqvettjjnfr.supabase.co https://cdn.jsdelivr.net https://tessdata.projectnaptha.com data: blob:; worker-src 'self' blob: https://cdn.jsdelivr.net; media-src 'self' blob:; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="no-referrer">
+<script src="../seguridad.js?v=1"></script>
+
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>VistoBueno App</title>
 <meta name="theme-color" content="#0B0D0C">
@@ -137,12 +141,7 @@ details summary{cursor:pointer;font-weight:600}
 <div id="aviso" class="aviso" hidden role="status"></div>
 
 <script src="config.js?v=5"></script>
-<script>
-  // Solo se carga la librería de Supabase si hay claves en config.js (modo real). Sin claves = modo demo.
-  if (window.VB_CONFIG && window.VB_CONFIG.supabaseUrl) {
-    document.write('<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"><\/script>');
-  }
-</script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js" integrity="sha384-GFr3yTh5lJznCbZfpTtXnwboFsxqtTQoeTZCRHhE0579KrRmlCzen5AA8ohaB5ug" crossorigin="anonymous"></script>
 <script src="store.js?v=5"></script>
 <script src="app.js?v=5"></script>
 

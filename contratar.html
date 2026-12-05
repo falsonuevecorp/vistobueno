@@ -2,6 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="seguridad.js?v=1"></script>
+
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>VistoBueno · Contrata sin adelantar</title>
 <meta name="description" content="Técnicos verificados en Caracas. Tu dinero queda apartado y el técnico cobra cuando das el visto bueno al trabajo terminado.">
@@ -149,10 +153,6 @@
 
 <footer><div class="wrap"><span>© 2026 VistoBueno · Caracas</span><span><a href="trabaja.html">Trabaja con VistoBueno</a> · <a href="app/#/condiciones">Condiciones</a></span></div></footer>
 <div class="sticky" id="sticky" aria-hidden="true"><a class="btn btn-green" href="app/#/pedir" tabindex="-1">Pide tu arreglo</a></div>
-<script>
-const st=document.getElementById('sticky'),c1=document.getElementById('cta1'),fin=document.querySelector('.final');
-function u(){const on=c1.getBoundingClientRect().bottom<0&&fin.getBoundingClientRect().top>innerHeight*.85;st.classList.toggle('show',on);st.setAttribute('aria-hidden',String(!on));st.querySelector('a').tabIndex=on?0:-1;}
-addEventListener('scroll',u,{passive:true});u();
-</script>
+<script src="landing.js?v=1"></script>
 </body>
 </html>

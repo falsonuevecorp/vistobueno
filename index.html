@@ -2,6 +2,10 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<script src="seguridad.js?v=1"></script>
+
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -647,24 +651,6 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
   </div>
 </footer>
 
-<script>
-(()=>{
-  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
-  document.querySelectorAll('.rv').forEach(el=>io.observe(el));
-  document.getElementById('search').addEventListener('submit',e=>{e.preventDefault();location.href='app/#/pedir'});
-  // teléfono del inicio: apartado → terminado → pagado
-  const S=[['Tu pago','Apartado hasta tu visto bueno','Dar el visto bueno',false],['Trabajo terminado','Mira las fotos y decide','Dar el visto bueno',false],['Visto bueno','Pagado a Jhonny ✓','✓ Visto bueno dado',true]];
-  const $=id=>document.getElementById(id),dots=document.querySelectorAll('#heroPhone .steps-dots i');let k=0;
-  const paint=()=>{const s=S[k];$('hpLabel').textContent=s[0];$('hpText').textContent=s[1];$('hpBtn').textContent=s[2];$('hpBtn').classList.toggle('ok',s[3]);$('hpState').style.background=s[3]?'#DCEB8E':'#F2F7DC';dots.forEach((d,i)=>d.classList.toggle('on',i<=k))};
-  paint();if(!reduce)setInterval(()=>{k=(k+1)%S.length;paint()},2400);
-  // así viaja tu dinero: el teléfono sigue el paso que estás leyendo
-  const steps=[...document.querySelectorAll('.fstep')],scr=[...document.querySelectorAll('.scr')];
-  const set=i=>{steps.forEach(s=>s.classList.toggle('on',+s.dataset.s===i));scr.forEach(s=>s.classList.toggle('on',+s.dataset.s===i))};
-  const mobile=matchMedia('(max-width:900px)').matches;
-  const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)set(+e.target.dataset.s)}),{rootMargin:mobile?'-66% 0px -24% 0px':'-45% 0px -45% 0px'});
-  steps.forEach(s=>so.observe(s));
-})();
-</script>
+<script src="portada.js?v=1"></script>
 </body>
 </html>

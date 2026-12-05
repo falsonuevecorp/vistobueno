@@ -4,7 +4,9 @@ const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': 
 const srv = id => (SERVICIOS.find(s => s.id === id) || { nombre: id }).nombre;
 const fecha = iso => iso ? new Date(iso).toLocaleString('es-VE', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '';
 const dinero = n => (n == null ? '' : (+n).toLocaleString('es-VE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' $');
-const safeUrl = u => (typeof u === 'string' && (u.startsWith('https://') || u.startsWith('data:image/'))) ? u : '';
+/* Seguridad: solo se muestran fotos de nuestra carpeta en Supabase (o vistas previas locales), nunca enlaces de afuera. */
+const FOTOS_OK = /^https:\/\/iewmijudunqvettjjnfr\.supabase\.co\/storage\/v1\/object\/public\/fotos\/[\w\-\/]+\.jpg$/;
+const safeUrl = u => (typeof u === 'string' && (FOTOS_OK.test(u) || /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(u))) ? u : '';
 const fotos = (arr, cls = '') => (arr || []).length ? `<div class="fotos ${cls}">${arr.map(u => safeUrl(u) ? `<img src="${esc(safeUrl(u))}" alt="" loading="lazy">` : '').join('')}</div>` : '';
 const estrellas = n => '★★★★★'.slice(0, Math.round(n)) + '☆☆☆☆☆'.slice(0, 5 - Math.round(n));
 
@@ -405,7 +407,12 @@ async function vistaReferencia(tk) {
 }
 
 /* ---------------- Revisión automática de documentos (corre en el panel) ---------------- */
-const cargarScript = src => new Promise((ok, mal) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; el.onload = ok; el.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.appendChild(el); });
+/* Seguridad: cada librería externa lleva su huella; si alguien la cambia en el servidor de origen, el navegador no la ejecuta. */
+const HUELLAS = {
+  'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js': 'sha384-5SEinnOIOK1Nl6bzEIWwfXWMg4EaJhN2bXKgrjYC0Bq+fYNZHwhD3ntM92lTHnfL',
+  'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js': 'sha384-1zP4ZOtlk2FXAOiUArpMuWf7INJJKe/ROfYFAVSeUa11DEfXdKWGiPI3dVma2Gt0',
+};
+const cargarScript = src => new Promise((ok, mal) => { if (document.querySelector(`script[src="${src}"]`)) return ok(); const el = document.createElement('script'); el.src = src; if (HUELLAS[src]) { el.integrity = HUELLAS[src]; el.crossOrigin = 'anonymous'; } el.onload = ok; el.onerror = () => mal(new Error('No se pudo cargar ' + src)); document.head.appendChild(el); });
 const FACE = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/dist/face-api.js', FACE_MODELOS = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.13/model/';
 const TESS = 'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.0/dist/tesseract.min.js';
 const normal = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
