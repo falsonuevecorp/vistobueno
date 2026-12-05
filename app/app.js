@@ -60,7 +60,14 @@ async function render() {
   const app = $('#app');
   window.scrollTo(0, 0);
   try {
+    /* v6: pedir, registrarse como técnico, ver un pedido o ver trabajos exige cuenta (correo con código + Face ID o huella) */
+    if (['pedir', 'registro', 'p', 't', 'mis'].includes(ruta)) {
+      const c = await store.cuenta();
+      if (!c) { app.innerHTML = await vistaEntrar(ruta); enlazarEntrar(); return; }
+      if (!c.llave && !llaveOmitida() && await store.soporteLlave()) { app.innerHTML = vistaLlave(); enlazarLlave(); return; }
+    }
     if (ruta === 'pedir') app.innerHTML = vistaPedir();
+    else if (ruta === 'mis') app.innerHTML = await vistaMis();
     else if (ruta === 'registro') app.innerHTML = vistaRegistro();
     else if (ruta === 'condiciones-tecnicos') app.innerHTML = vistaCondicionesTecnicos();
     else if (ruta === 'ref' && param) app.innerHTML = await vistaReferencia(param);
@@ -77,9 +84,66 @@ async function render() {
   enlazar(ruta, param);
 }
 
+/* ---------------- Cuenta: entrar con código al correo y Face ID o huella ---------------- */
+const nombreLlave = () => /iPhone|iPad/.test(navigator.userAgent) ? 'Face ID' : /Android/.test(navigator.userAgent) ? 'tu huella' : 'Face ID o huella';
+const llaveOmitida = () => { try { return Date.now() - (+localStorage.getItem('vb-llave-no') || 0) < 7 * 864e5; } catch (e) { return false; } };
+const ENTRAR = { email: '', paso: 'correo' };
+const TEXTOS_ENTRAR = {
+  pedir: ['Antes de pedir, entra con tu correo', 'Así solo tú ves tu pedido y tu pago queda a tu nombre.'],
+  registro: ['Crea tu cuenta de técnico', 'Así solo tú ves tus trabajos y tus cobros.'],
+  p: ['Entra para ver tu pedido', 'Usa el mismo correo con el que pediste.'],
+  t: ['Entra para ver tus trabajos', 'Usa el mismo correo con el que te registraste.'],
+  mis: ['Entra a tu cuenta', 'Tus pedidos y tus trabajos en un solo lugar.']
+};
+async function vistaEntrar(ruta) {
+  const [titulo, sub] = TEXTOS_ENTRAR[ruta] || TEXTOS_ENTRAR.mis;
+  const llave = await store.soporteLlave();
+  const cuerpo = ENTRAR.paso === 'codigo'
+    ? `<form id="fcod" class="form"><p>Te mandamos un código a <b>${esc(ENTRAR.email)}</b>. Si no lo ves, revisa la carpeta de spam.</p>
+        <label>Código del correo<input id="ecod" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label>
+        <button class="btn big" type="submit">Entrar</button>
+        <p class="fine"><button type="button" class="link" id="eotro">Usar otro correo</button> · <button type="button" class="link" id="ereenv">Mandar otro código</button></p></form>`
+    : `${llave ? `<button type="button" class="btn big ghost" id="ellave">Entrar con ${esc(nombreLlave())}</button><p class="fine" style="text-align:center">¿Primera vez? Entra con tu correo:</p>` : ''}
+       <form id="fcorreo" class="form"><label>Tu correo<input id="ecorreo" type="email" autocomplete="email webauthn" required value="${esc(ENTRAR.email)}" placeholder="tucorreo@gmail.com"></label>
+       <button class="btn big" type="submit">Mandarme el código</button>
+       <p class="fine">Sin claves que recordar: te llega un código de un solo uso.</p></form>`;
+  return cabecera() + `<main class="wrap narrow"><h2>${esc(titulo)}</h2><p class="muted">${esc(sub)}</p>${cuerpo}</main>`;
+}
+function enlazarEntrar() {
+  const fc = $('#fcorreo');
+  if (fc) fc.onsubmit = async e => { e.preventDefault(); const b = fc.querySelector('button'); b.disabled = true; try { ENTRAR.email = await store.mandarCodigo($('#ecorreo').value); ENTRAR.paso = 'codigo'; render(); } catch (er) { aviso(er.message); b.disabled = false; } };
+  const fk = $('#fcod');
+  if (fk) { setTimeout(() => $('#ecod') && $('#ecod').focus(), 50); fk.onsubmit = async e => { e.preventDefault(); const b = fk.querySelector('button'); b.disabled = true; try { await store.verificarCodigo(ENTRAR.email, $('#ecod').value); ENTRAR.paso = 'correo'; render(); } catch (er) { aviso(er.message); b.disabled = false; } }; }
+  const ot = $('#eotro'); if (ot) ot.onclick = () => { ENTRAR.paso = 'correo'; render(); };
+  const re = $('#ereenv'); if (re) re.onclick = async () => { try { await store.mandarCodigo(ENTRAR.email); aviso('Te mandamos otro código ✓', 'ok'); } catch (er) { aviso(er.message); } };
+  const ll = $('#ellave'); if (ll) ll.onclick = async () => { ll.disabled = true; try { await store.entrarConLlave(); render(); } catch (er) { aviso(er.message); ll.disabled = false; } };
+}
+function vistaLlave() {
+  const n = nombreLlave();
+  return cabecera() + `<main class="wrap narrow"><div class="card destacado">
+    <h2>Protege tu cuenta con ${esc(n)}</h2>
+    <p class="muted">La próxima vez entras con ${esc(n)}, sin esperar códigos. Y nadie más puede entrar a tu cuenta, aunque sepa tu correo.</p>
+    <button type="button" class="btn big" id="lact">Activar ${esc(n)}</button>
+    <p class="fine" style="text-align:center"><button type="button" class="link" id="lno">Ahora no</button></p></div></main>`;
+}
+function enlazarLlave() {
+  $('#lact').onclick = async e => { e.target.disabled = true; try { await store.activarLlave(); aviso('Listo: ya entras con ' + nombreLlave() + ' ✓', 'ok'); render(); } catch (er) { aviso(er.message); e.target.disabled = false; } };
+  $('#lno').onclick = () => { try { localStorage.setItem('vb-llave-no', String(Date.now())); } catch (er) {} render(); };
+}
+async function vistaMis() {
+  const [c, d] = [await store.cuenta(), await store.vb('mis_pedidos')];
+  return cabecera(`<button type="button" class="toplink link" id="csalir">Salir</button>`) + `<main class="wrap narrow">
+    <h2>Mi cuenta</h2><p class="muted">${esc(c.email)} · ${c.llave ? '✓ Entras con ' + esc(nombreLlave()) : 'Entras con código al correo'}</p>
+    ${c.llave ? '' : `<div class="card suave"><p>Activa ${esc(nombreLlave())} para entrar sin códigos y que nadie más pueda entrar.</p><button type="button" class="btn" id="lact2">Activar ${esc(nombreLlave())}</button></div>`}
+    ${d.tecnico ? `<a class="btn big" href="#/t/${esc(d.tecnico)}">Ver mis trabajos de técnico</a>` : ''}
+    <h3>Mis pedidos</h3>
+    ${d.pedidos.length ? d.pedidos.map(x => `<a class="card" style="display:block" href="#/p/${esc(x.token)}"><p class="eyebrow">${esc(srv(x.servicio))} · ${fecha(x.creado)}</p><p>${esc(ESTADOS[x.estado] || x.estado)}</p></a>`).join('') : '<p class="muted">Todavía no tienes pedidos.</p>'}
+    <a class="btn ghost" href="#/pedir">Pedir un arreglo</a></main>`;
+}
+
 /* ---------------- Inicio ---------------- */
 function vistaInicio() {
-  return cabecera(`<a class="toplink" href="#/registro">Soy técnico</a>`) + `
+  return cabecera(`<a class="toplink" href="#/mis">Mi cuenta</a> <a class="toplink" href="#/registro">Soy técnico</a>`) + `
   <main>
     <section class="hero"><div class="wrap">
       <span class="pill">Prueba en Caracas · sin comisión</span>
@@ -558,9 +622,11 @@ function enlazar(ruta, param) {
       const d = REG.datos;
       const r = await hacer('solicitud_tecnico', { nombre: d.nombre, telefono: d.telefono, zona: d.zona, servicios: REG.servicios, experiencia: d.experiencia || '', fotos: REG.fotos, cedula: d.cedula, documentos: REG.docs, prueba: REG.prueba, referencias_lista: REG.refs, acepto: true });
       b.disabled = false; b.textContent = 'Enviar mi solicitud';
-      if (r) { Object.assign(REG, { paso: 1, datos: {}, servicios: [], fotos: [], prueba: {}, docs: {}, refs: [{}, {}] }); $('#app').innerHTML = cabecera() + '<main class="wrap narrow"><div class="card destacado"><h3>✓ Recibimos tu solicitud</h3><p class="muted">Ahora verificamos tus documentos y les escribimos a tus referencias. Cuando todo esté listo te llega tu enlace por WhatsApp para ver trabajos de tu zona.</p><a class="btn" href="#/">Volver al inicio</a></div></main>'; }
+      if (r) { Object.assign(REG, { paso: 1, datos: {}, servicios: [], fotos: [], prueba: {}, docs: {}, refs: [{}, {}] }); $('#app').innerHTML = cabecera() + '<main class="wrap narrow"><div class="card destacado"><h3>✓ Recibimos tu solicitud</h3><p class="muted">Ahora verificamos tus documentos y les escribimos a tus referencias. Cuando todo esté listo te avisamos por WhatsApp y ves los trabajos de tu zona en «Mi cuenta».</p><a class="btn" href="#/">Volver al inicio</a></div></main>'; }
     };
   }
+  const cs = $('#csalir'); if (cs) cs.onclick = async () => { await store.salir(); location.hash = '#/'; };
+  const l2 = $('#lact2'); if (l2) l2.onclick = async () => { l2.disabled = true; try { await store.activarLlave(); aviso('Listo: ya entras con ' + nombreLlave() + ' ✓', 'ok'); render(); } catch (er) { aviso(er.message); l2.disabled = false; } };
   const ft = $('#ftec');
   if (ft) ft.onsubmit = async e => { e.preventDefault(); const servicios = Array.from(ft.querySelectorAll('fieldset input:checked')).map(x => x.value); await hacer('admin_crear_tecnico', { nombre: $('#tn').value.trim(), telefono: $('#tt').value.trim(), zona: $('#tz').value.trim(), servicios, verificado: $('#tv').checked }, () => { aviso('Técnico agregado ✓', 'ok'); render(); }); };
 }

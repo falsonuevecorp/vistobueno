@@ -204,6 +204,8 @@ class LocalStore {
   async verDocumento(ref) { return ref; }
   async adminEntrar() { return true; }
   async adminNivel() { return 'ok'; }
+  async cuenta() { return { email: 'demo@vistobueno', llave: true }; }
+  async soporteLlave() { return false; }
   reiniciar() { try { localStorage.removeItem(this.key); } catch (e) {} this._mem = null; }
 }
 
@@ -269,6 +271,42 @@ class SupabaseStore {
     if (error) throw new Error('Código incorrecto o vencido: prueba con el que aparece ahora.');
   }
   async adminSalir() { await this.sb.auth.signOut(); }
+
+  /* Cuentas de clientes y técnicos (05/12/2026): se entra con un código de 6 números al correo
+     y después se sugiere Face ID o huella (llave de acceso). */
+  async cuenta() {
+    const { data } = await this.sb.auth.getSession();
+    const u = data.session && data.session.user;
+    if (!u || u.is_anonymous) return null;
+    let llave = false;
+    try { const r = await this.sb.auth.passkey.list(); llave = !!(r.data && r.data.length); } catch (e) {}
+    return { email: u.email || '', llave };
+  }
+  async soporteLlave() {
+    try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; }
+  }
+  async mandarCodigo(email) {
+    email = String(email || '').trim().toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email) || email.length > 120) throw new Error('Escribe un correo válido.');
+    const { error } = await this.sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
+    if (error) throw new Error(/rate|security purposes|seconds/i.test(error.message) ? 'Espera un minuto antes de pedir otro código.' : 'No pudimos mandar el código. Revisa el correo e intenta de nuevo.');
+    return email;
+  }
+  async verificarCodigo(email, codigo) {
+    codigo = String(codigo || '').replace(/\D/g, '');
+    if (!/^\d{6,8}$/.test(codigo)) throw new Error('Escribe el código que te llegó al correo.');
+    const { error } = await this.sb.auth.verifyOtp({ email, token: codigo, type: 'email' });
+    if (error) throw new Error('Código incorrecto o vencido: pide uno nuevo.');
+  }
+  async entrarConLlave() {
+    const { error } = await this.sb.auth.signInWithPasskey();
+    if (error) throw new Error('No se pudo entrar con Face ID o huella. Entra con tu correo.');
+  }
+  async activarLlave() {
+    const { error } = await this.sb.auth.registerPasskey();
+    if (error) throw new Error(/cancel|abort|NotAllowed/i.test(error.message) ? 'Se canceló. Puedes activarlo cuando quieras.' : 'No se pudo activar en este teléfono.');
+  }
+  async salir() { await this.sb.auth.signOut(); }
 }
 
 /* Achica la foto en el teléfono antes de guardarla (ahorra datos y espacio gratis). */
