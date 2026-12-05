@@ -367,7 +367,7 @@ function vistaInicio() {
   <main>
     <section class="hero"><div class="wrap">
       <span class="pill">Lanzamiento en Caracas · sin comisión de servicio</span>
-      <h1>Arréglalo hoy.<br><span>Paga cuando lo veas listo.</span></h1>
+      <h1>Arréglalo hoy.<br><span>El profesional cobra solo cuando quedó bien.</span></h1>
       <p class="sub">Un técnico verificado te manda su propuesta. Tu pago queda apartado y solo se le paga cuando das el visto bueno al trabajo terminado.</p>
       <a class="btn big" href="#/pedir">Pide un arreglo</a>
     </div></section>
