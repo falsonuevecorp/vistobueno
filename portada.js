@@ -12,6 +12,6 @@
   const steps=[...document.querySelectorAll('.fstep')],scr=[...document.querySelectorAll('.scr')];
   const set=i=>{steps.forEach(s=>s.classList.toggle('on',+s.dataset.s===i));scr.forEach(s=>s.classList.toggle('on',+s.dataset.s===i))};
   const mobile=matchMedia('(max-width:900px)').matches;
-  const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)set(+e.target.dataset.s)}),{rootMargin:mobile?'-66% 0px -24% 0px':'-45% 0px -45% 0px'});
+  const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)set(+e.target.dataset.s)}),{rootMargin:mobile?'-76% 0px -16% 0px':'-45% 0px -45% 0px'});
   steps.forEach(s=>so.observe(s));
 })();
