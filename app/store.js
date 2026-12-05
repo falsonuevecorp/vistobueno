@@ -24,7 +24,7 @@ const ESTADOS = {
   reclamo: 'Reclamo abierto',
   finalizado: 'Visto bueno final',
   pagado: 'Técnico pagado',
-  devuelto: 'Plata devuelta',
+  devuelto: 'Dinero devuelto',
   cancelado: 'Cancelado',
 };
 
@@ -162,7 +162,7 @@ function aplicar(db, accion, a) {
       if (!(p.estado === 'finalizado' || vencido)) err('Se paga con el visto bueno final o a las 72 horas de terminado.');
       p.estado = 'pagado'; p.pagado = ahora(); hist(p, vencido ? 'Liberado a las 72 horas y pagado al técnico' : 'Pagado al técnico'); return p;
     }
-    case 'admin_devolver': { const p = P(a.pedido_id); if (!p || !['apartado', 'en_trabajo', 'terminado', 'reclamo', 'pago_reportado'].includes(p.estado)) err('No hay plata apartada que devolver.'); p.estado = 'devuelto'; p.devuelto = ahora(); hist(p, 'Plata devuelta al cliente'); return p; }
+    case 'admin_devolver': { const p = P(a.pedido_id); if (!p || !['apartado', 'en_trabajo', 'terminado', 'reclamo', 'pago_reportado'].includes(p.estado)) err('No hay dinero apartado que devolver.'); p.estado = 'devuelto'; p.devuelto = ahora(); hist(p, 'Dinero devuelto al cliente'); return p; }
     default: err('Acción desconocida: ' + accion);
   }
 }

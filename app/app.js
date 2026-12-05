@@ -88,7 +88,7 @@ function vistaInicio() {
     <section class="wrap pasos">
       <div><b>1</b><h3>Mandas una foto</h3><p>De lo que se dañó, con tu zona.</p></div>
       <div><b>2</b><h3>Recibes una propuesta</h3><p>El técnico pone su precio y su día.</p></div>
-      <div><b>3</b><h3>Das tu visto bueno</h3><p>Pagas y tu plata queda apartada.</p></div>
+      <div><b>3</b><h3>Das tu visto bueno</h3><p>Pagas y tu dinero queda apartado.</p></div>
       <div><b>✓✓</b><h3>Visto bueno final</h3><p>Ves las fotos del trabajo listo y recién ahí se le paga.</p></div>
     </section>
     <section class="wrap"><div class="card suave"><h3>¿Eres técnico?</h3><p class="muted">Recibe trabajos de tu zona con el pago apartado antes de salir. Tú pones tu precio y no pagas comisión.</p><a class="btn" href="#/registro">Quiero trabajar con VistoBueno</a></div>
@@ -142,22 +142,22 @@ async function vistaPedido(tk) {
       <button class="btn ghost" data-a="cliente_rechaza">Prefiero otra propuesta</button></div>`; break;
     case 'aceptado': accion = `<div class="card destacado"><h3>Paga para apartar el trabajo</h3><p>Te mandamos por WhatsApp los datos del Pago Móvil. Paga <b>${dinero(total)}</b> y escribe aquí la referencia.</p>
       <form id="fpago" class="form row"><input id="ref" required placeholder="Referencia del Pago Móvil" inputmode="numeric"><button class="btn" type="submit">Ya pagué</button></form>
-      <p class="fine">Tu plata queda apartada hasta tu visto bueno final. Si el trabajo no se hace, te la devolvemos completa.</p></div>`; break;
+      <p class="fine">Tu dinero queda apartado hasta tu visto bueno final. Si el trabajo no se hace, te la devolvemos completa.</p></div>`; break;
     case 'pago_reportado': accion = `<div class="card"><h3>Confirmando tu pago</h3><p class="muted">Referencia ${esc(p.pago_ref)}. En cuanto lo veamos, queda apartado y el técnico te escribe.</p></div>`; break;
     case 'apartado': accion = `<div class="card"><h3>✓ Pago apartado</h3><p class="muted">${dinero(total)} guardados hasta tu visto bueno final. El técnico va el ${esc(p.dia)} y te escribe antes de llegar.</p>${tarjetaTecnico(p.tecnico)}${insignias(p.tecnico && p.tecnico.controles)}${p.codigo ? `<div class="codigo"><small>Tu código de puerta</small><b>${esc(p.codigo)}</b><p>El técnico debe decírtelo al llegar. Si no lo sabe, no le abras y escríbenos.</p></div>` : ''}</div>`; break;
     case 'en_trabajo': accion = `<div class="card"><h3>El técnico está trabajando</h3>${fotos(p.fotos_antes)}<p class="muted">Estas son las fotos de antes. Cuando termine verás las de después.</p></div>`; break;
     case 'terminado': accion = `<div class="card destacado"><h3>Trabajo terminado</h3><p class="muted">Antes</p>${fotos(p.fotos_antes)}<p class="muted">Después</p>${fotos(p.fotos_despues)}
       <button class="btn big" data-a="cliente_visto_final">✓✓ Visto bueno final: pagar al técnico</button>
-      <details class="reclamo"><summary>Algo quedó mal</summary><form id="freclamo" class="form"><textarea id="rtexto" rows="3" required placeholder="¿Qué quedó mal?"></textarea><button class="btn ghost" type="submit">Avisar y dejar la plata quieta</button></form></details>
+      <details class="reclamo"><summary>Algo quedó mal</summary><form id="freclamo" class="form"><textarea id="rtexto" rows="3" required placeholder="¿Qué quedó mal?"></textarea><button class="btn ghost" type="submit">Avisar y dejar el dinero quieto</button></form></details>
       <p class="fine">Si no respondes en 72 horas, se le paga al técnico.</p></div>`; break;
-    case 'reclamo': accion = `<div class="card"><h3>Reclamo abierto</h3><p class="muted">“${esc(p.reclamo)}”. Tu plata sigue quieta. El técnico vuelve sin costo; si no se resuelve, te la devolvemos.</p>${p.fotos_despues.length ? fotos(p.fotos_despues) : ''}<button class="btn" data-a="cliente_visto_final">Ya quedó bien: dar visto bueno final</button></div>`; break;
+    case 'reclamo': accion = `<div class="card"><h3>Reclamo abierto</h3><p class="muted">“${esc(p.reclamo)}”. Tu dinero sigue quieto. El técnico vuelve sin costo; si no se resuelve, te la devolvemos.</p>${p.fotos_despues.length ? fotos(p.fotos_despues) : ''}<button class="btn" data-a="cliente_visto_final">Ya quedó bien: dar visto bueno final</button></div>`; break;
     case 'finalizado': case 'pagado': accion = p.resena ? `<div class="card"><h3>✓✓ ¡Gracias!</h3><p class="muted">Dejaste ${estrellas(p.resena.nota)}. Tu reseña ayuda a otras familias a elegir.</p><a class="btn" href="#/pedir">Pedir otro arreglo</a></div>` : `<div class="card destacado"><h3>✓✓ Visto bueno final</h3><p>Le pagamos al técnico. ¿Cómo te fue?</p>
       <form id="fresena" class="form"><div class="stars" id="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}">★</button>`).join('')}</div>
       <textarea id="rstexto" rows="3" placeholder="Cuéntales a otros cómo trabajó"></textarea>
       <label>¿Qué te dio más confianza?<input id="q1"></label><label>¿Qué te costó o te dio miedo?<input id="q2"></label>
       <label>¿Pagarías 6% por esta protección la próxima vez?<select id="q3"><option value="">Elige</option><option>Sí</option><option>No</option><option>Depende</option></select></label>
       <button class="btn big" type="submit">Enviar reseña</button></form></div>`; break;
-    case 'devuelto': accion = `<div class="card"><h3>Te devolvimos tu plata</h3><p class="muted">Lamentamos que no se hiciera. Puedes pedir de nuevo cuando quieras.</p><a class="btn" href="#/pedir">Pedir de nuevo</a></div>`; break;
+    case 'devuelto': accion = `<div class="card"><h3>Te devolvimos tu dinero</h3><p class="muted">Lamentamos que no se hiciera. Puedes pedir de nuevo cuando quieras.</p><a class="btn" href="#/pedir">Pedir de nuevo</a></div>`; break;
     case 'cancelado': accion = `<div class="card"><h3>Pedido cancelado</h3><a class="btn" href="#/pedir">Pedir otro arreglo</a></div>`; break;
   }
   return cabecera() + `<main class="wrap narrow">
@@ -245,7 +245,7 @@ async function vistaAdmin() {
       <div class="acciones">${botones}${waBtn(p.cliente_tel, msgCliente(p), 'WhatsApp al cliente')}${p.tecnico_id && tec(p.tecnico_id) ? waBtn(tec(p.tecnico_id).telefono, msgTecnico(p, tec(p.tecnico_id)), 'WhatsApp al técnico') : ''}${p.estado === 'pedido' && !p.tecnico_id ? d.tecnicos.filter(t => t.verificado && t.servicios.includes(p.servicio)).map(t => waBtn(t.telefono, msgTecnico(p, t), 'Avisar a ' + t.nombre.split(' ')[0])).join('') : ''}<button class="btn sm ghost" data-copiar="${esc(base + '#/p/' + p.token)}">Copiar enlace del cliente</button></div></div>`;
   };
   return cabecera(`<span class="toplink">Panel</span>`) + `<main class="wrap">
-    <div class="kpis"><div><b>${cuenta('pedido') + cuenta('propuesta')}</b><small>Por cerrar</small></div><div><b>${cuenta('pago_reportado')}</b><small>Pagos por confirmar</small></div><div><b>${dinero(apartado)}</b><small>Plata apartada</small></div><div><b>${cuenta('finalizado') + cuenta('pagado')}</b><small>Con visto bueno / meta 30</small></div></div>
+    <div class="kpis"><div><b>${cuenta('pedido') + cuenta('propuesta')}</b><small>Por cerrar</small></div><div><b>${cuenta('pago_reportado')}</b><small>Pagos por confirmar</small></div><div><b>${dinero(apartado)}</b><small>Dinero apartado</small></div><div><b>${cuenta('finalizado') + cuenta('pagado')}</b><small>Con visto bueno / meta 30</small></div></div>
     <h2>Pedidos</h2>
     ${d.pedidos.length ? d.pedidos.slice().reverse().map(fila).join('') : '<p class="muted">Todavía no hay pedidos.</p>'}
     ${d.tecnicos.some(t => !t.verificado) ? `<h2>Solicitudes de técnicos</h2>${d.tecnicos.filter(t => !t.verificado).map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado e-terminado">Por verificar</span></div>
@@ -283,7 +283,7 @@ function vistaRegistro() {
   const p = REG.paso, d = REG.datos;
   const barra = `<div class="pasos-reg"><div class="barra"><i style="width:${(p - 1) / (PASOS_REG.length - 1) * 100}%"></i></div><small>Paso ${p} de ${PASOS_REG.length} · ${PASOS_REG[p - 1]}</small></div>`;
   let cuerpo = '';
-  if (p === 1) cuerpo = `<h2>Recibe trabajos con la plata apartada antes de salir</h2><p class="muted">Toma 5 minutos. Tú pones tu precio y no pagas comisión.</p>
+  if (p === 1) cuerpo = `<h2>Recibe trabajos con el dinero apartado antes de salir</h2><p class="muted">Toma 5 minutos. Tú pones tu precio y no pagas comisión.</p>
     <label>Tu nombre y apellido<input id="rn" value="${esc(d.nombre || '')}" autocomplete="name"></label>
     <label>Tu WhatsApp<input id="rt" value="${esc(d.telefono || '')}" inputmode="tel" placeholder="0414 000 0000"></label>
     <label>¿En qué zona trabajas?<input id="rz" value="${esc(d.zona || '')}" placeholder="Ej.: El Paraíso y Montalbán"></label>`;
@@ -347,7 +347,7 @@ function vistaCondicionesTecnicos() {
 function vistaCondiciones() {
   return cabecera() + `<main class="wrap narrow"><h2>Condiciones de la prueba</h2><div class="card"><ol class="cond">
     <li>Un técnico verificado te manda su propuesta (precio y día). El precio lo pone el técnico; VistoBueno solo le sugiere el valor normal del mercado.</li>
-    <li>Si das tu visto bueno para empezar, pagas por Pago Móvil y la plata queda apartada hasta tu visto bueno final.</li>
+    <li>Si das tu visto bueno para empezar, pagas por Pago Móvil y el dinero queda apartado hasta tu visto bueno final.</li>
     <li>Si hay materiales, se le pasan al técnico al empezar, y el monto lo ves en la propuesta.</li>
     <li>Al terminar, el técnico sube fotos de antes y después. Tienes 72 horas para dar tu visto bueno o avisar si algo quedó mal; si no respondes, se le paga al técnico.</li>
     <li>Si algo quedó mal, el técnico vuelve sin costo. Si no se resuelve, te devolvemos lo que esté apartado en 24 horas.</li>
@@ -371,10 +371,10 @@ function msgCliente(p) {
     apartado: `✓ Pago apartado. ${total} quedan guardados hasta tu visto bueno final. El técnico va el ${p.dia}. Seguimiento: ${link}`,
     en_trabajo: `El técnico ya está trabajando. Cuando termine verás las fotos aquí: ${link}`,
     terminado: `El técnico terminó ✓ Mira las fotos de antes y después y da tu visto bueno final aquí: ${link}`,
-    reclamo: `Recibimos tu reclamo. Tu plata sigue quieta y el técnico vuelve sin costo. Seguimiento: ${link}`,
+    reclamo: `Recibimos tu reclamo. Tu dinero sigue quieto y el técnico vuelve sin costo. Seguimiento: ${link}`,
     finalizado: `✓✓ ¡Gracias por tu visto bueno! ¿Nos dejas tu reseña? Ayuda a otras familias: ${link}`,
     pagado: `✓✓ ¡Gracias por usar VistoBueno! Si no dejaste tu reseña, aquí puedes: ${link}`,
-    devuelto: `Te devolvimos tu plata. Lamentamos que no se hiciera; cuando quieras pides de nuevo: ${BASE()}#/pedir`,
+    devuelto: `Te devolvimos tu dinero. Lamentamos que no se hiciera; cuando quieras pides de nuevo: ${BASE()}#/pedir`,
   })[p.estado] || `Tu seguimiento en VistoBueno: ${link}`;
 }
 function msgTecnico(p, t) {
