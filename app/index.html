@@ -159,7 +159,11 @@ details summary{cursor:pointer;font-weight:600}
 .linea-tiempo{list-style:none;padding:0;margin:8px 0 0}.linea-tiempo li{padding:6px 0 6px 30px;position:relative}
 .linea-tiempo li::before{content:attr(data-n);position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:7px;background:var(--green-soft);color:var(--green);font-size:12px;font-weight:700;display:grid;place-items:center}
 </style>
-<style>body{margin:0}</style>
+<style>body{margin:0}.cupos{display:inline-flex;align-items:center;gap:8px;margin:18px 0 0;padding:7px 14px 7px 10px;border-radius:999px;background:var(--green-soft);color:var(--ink);font-size:13px}
+.cupos:before{content:"";display:inline-block;vertical-align:middle;margin:-2px 8px 0 2px;width:8px;height:8px;border-radius:50%;background:var(--check);box-shadow:0 0 0 4px rgba(201,224,90,.35)}
+.pill-ok{display:inline-block;margin-top:18px;padding:6px 12px;border-radius:999px;background:var(--green-soft);font-size:13px;font-weight:600}
+#otraciudad{margin-top:14px}
+</style>
 <link rel="stylesheet" href="../estilo-portada.css?v=2">
 </head>
 <body>
@@ -170,8 +174,8 @@ details summary{cursor:pointer;font-weight:600}
 
 <script src="config.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
-<script src="store.js?v=10"></script>
-<script src="app.js?v=11"></script>
+<script src="store.js?v=12"></script>
+<script src="app.js?v=13"></script>
 
 </body>
 </html>

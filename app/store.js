@@ -57,6 +57,8 @@ function aplicar(db, accion, a) {
     case 'crear_pedido': {
       if (!a.servicio || !a.descripcion || !a.zona || !a.cliente_nombre || !a.cliente_tel) err('Faltan datos del pedido.');
       if (!a.acepto) err('Para pedir hay que aceptar las condiciones de la prueba.');
+      if (!['Libertador', 'Chacao', 'Baruta', 'Sucre', 'El Hatillo'].includes(a.municipio)) err('Por ahora solo trabajamos en Caracas. Pronto llegamos a tu ciudad.');
+      a = { ...a, zona: a.zona + ', ' + a.municipio + ', Caracas' };
       const p = { id: token(10), token: token(), creado: ahora(), estado: 'pedido', servicio: a.servicio, descripcion: a.descripcion, zona: a.zona,
         cliente_nombre: a.cliente_nombre, cliente_tel: a.cliente_tel, acepto: true, fotos_pedido: a.fotos || [], fotos_antes: [], fotos_despues: [], historial: [] };
       hist(p, 'Pedido creado');
@@ -112,13 +114,14 @@ function aplicar(db, accion, a) {
     }
     /* ---------- panel (Armando) ---------- */
     case 'admin_todo': return { pedidos: db.pedidos, tecnicos: db.tecnicos, resenas: db.resenas, lista_espera: db.lista_espera || [] };
+    case 'cupo_clientes': return { total: 25, quedan: 25 - new Set(db.pedidos.map(p => p.user_id || 'demo')).size, dentro: db.pedidos.length > 0 };
     case 'lista_espera': {
       if (!(a.nombre || '').trim().includes(' ')) err('Escribe tu nombre y apellido.');
       if ((a.ciudad || '').trim().length < 3) err('Escribe tu ciudad.');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.correo || '')) err('Escribe un correo válido.');
       if (String(a.telefono || '').replace(/\D/g, '').length < 10) err('Escribe tu teléfono completo, por ejemplo 0414 123 4567.');
       db.lista_espera = db.lista_espera || [];
-      if (!db.lista_espera.some(x => x.correo === a.correo.toLowerCase())) db.lista_espera.unshift({ nombre: a.nombre.trim(), ciudad: a.ciudad.trim(), correo: a.correo.toLowerCase(), telefono: a.telefono.trim(), creado: new Date().toISOString() });
+      if (!db.lista_espera.some(x => x.correo === a.correo.toLowerCase())) db.lista_espera.unshift({ tipo: a.tipo === 'cliente' ? 'cliente' : 'profesional', nombre: a.nombre.trim(), ciudad: a.ciudad.trim(), correo: a.correo.toLowerCase(), telefono: a.telefono.trim(), creado: new Date().toISOString() });
       return { ok: true };
     }
     case 'solicitud_tecnico': {

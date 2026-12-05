@@ -56,37 +56,52 @@ function barraDemo() {
 const cabecera = (extra = '') => `${barraDemo()}<header class="top"><a class="mark" href="#/"><i>✓✓</i>vistobueno</a>${extra}</header>`;
 
 const invitacion = () => { try { return localStorage.getItem('vb-invita') || ''; } catch (e) { return ''; } };
+const MUNICIPIOS = [['Libertador', 'Libertador (El Paraíso, Catia, La Candelaria, Montalbán…)'], ['Chacao', 'Chacao (Altamira, Los Palos Grandes, El Rosal…)'], ['Baruta', 'Baruta (Las Mercedes, Santa Fe, Prados del Este…)'], ['Sucre', 'Sucre (Petare, Los Dos Caminos, La Urbina…)'], ['El Hatillo', 'El Hatillo (La Lagunita, Alto Hatillo…)']];
+function formEspera(tipo, ciudad = '') {
+  return `<form class="form fesp" data-tipo="${tipo}" novalidate>
+      <label>Tu nombre y apellido<input name="nombre" autocomplete="name" maxlength="80" placeholder="Ej. José Pérez"></label>
+      ${ciudad ? `<input type="hidden" name="ciudad" value="${esc(ciudad)}">` : '<label>Tu ciudad<input name="ciudad" autocomplete="address-level2" maxlength="60" placeholder="Ej. Valencia"></label>'}
+      <label>Tu correo<input name="correo" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="tucorreo@gmail.com"></label>
+      <label>Tu teléfono (WhatsApp)<input name="telefono" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="0414 123 4567"></label>
+      <button class="btn grande" type="submit">Anotarme en la lista</button>
+    </form>`;
+}
+function enlazarEspera() {
+  document.querySelectorAll('form.fesp').forEach(f => {
+    f.onsubmit = async e => {
+      e.preventDefault();
+      const v = n => (f.elements[n].value || '').trim();
+      const datos = { tipo: f.dataset.tipo, nombre: v('nombre'), ciudad: v('ciudad'), correo: v('correo'), telefono: v('telefono') };
+      if (!datos.nombre.includes(' ')) return aviso('Escribe tu nombre y apellido.');
+      if (datos.ciudad.length < 3) return aviso('Escribe tu ciudad.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(datos.correo)) return aviso('Escribe un correo válido.');
+      if (datos.telefono.replace(/\D/g, '').length < 10) return aviso('Escribe tu teléfono completo, por ejemplo 0414 123 4567.');
+      const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Anotando…';
+      const r = await hacer('lista_espera', datos);
+      if (!r) { b.disabled = false; b.textContent = 'Anotarme en la lista'; return; }
+      const cliente = datos.tipo === 'cliente';
+      f.outerHTML = `<div class="bienvenida"><span class="ok-grande">✓</span><h2>¡Listo, ya estás en la lista!</h2>
+        <p class="muted">${cliente ? 'Apenas tengamos un cupo para ti te escribimos a tu correo y a tu WhatsApp.' : 'Cuando abramos las postulaciones te escribimos a tu correo y a tu WhatsApp.'} No tienes que hacer nada más.</p>
+        <a class="btn" href="../">Volver al inicio</a></div>`;
+    };
+  });
+}
 function vistaListaEspera() {
-  return cabecera() + `<main class="wrap narrow"><div id="lesp">
+  return cabecera() + `<main class="wrap narrow">
     <h2>Pronto abrimos la entrada para profesionales</h2>
     <p class="muted">Ahora mismo VistoBueno solo está recibiendo clientes. Déjanos tus datos y te escribimos apenas abramos las postulaciones, para que seas de los primeros en recibir trabajos.</p>
-    <form id="fesp" class="form" novalidate>
-      <label>Tu nombre y apellido<input id="en" autocomplete="name" maxlength="80" placeholder="Ej. José Pérez"></label>
-      <label>Tu ciudad<input id="ec" autocomplete="address-level2" maxlength="60" placeholder="Ej. Caracas"></label>
-      <label>Tu correo<input id="ee" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="tucorreo@gmail.com"></label>
-      <label>Tu teléfono (WhatsApp)<input id="et" inputmode="tel" autocomplete="tel" maxlength="25" placeholder="0414 123 4567"></label>
-      <button class="btn grande" type="submit">Anotarme en la lista</button>
-    </form>
+    ${formEspera('profesional')}
     <p class="muted" style="margin-top:18px">¿Necesitas un arreglo en tu casa? <a href="#/pedir">Pide uno aquí</a>.</p>
-  </div></main>`;
+  </main>`;
 }
-function enlazarListaEspera() {
-  const f = $('#fesp'); if (!f) return;
-  f.onsubmit = async e => {
-    e.preventDefault();
-    const v = id => ($(id).value || '').trim();
-    const datos = { nombre: v('#en'), ciudad: v('#ec'), correo: v('#ee'), telefono: v('#et') };
-    if (!datos.nombre.includes(' ')) return aviso('Escribe tu nombre y apellido.');
-    if (datos.ciudad.length < 3) return aviso('Escribe tu ciudad.');
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(datos.correo)) return aviso('Escribe un correo válido.');
-    if (datos.telefono.replace(/\D/g, '').length < 10) return aviso('Escribe tu teléfono completo, por ejemplo 0414 123 4567.');
-    const b = f.querySelector('button'); b.disabled = true; b.textContent = 'Anotando…';
-    const r = await hacer('lista_espera', datos);
-    if (!r) { b.disabled = false; b.textContent = 'Anotarme en la lista'; return; }
-    $('#lesp').innerHTML = `<div class="bienvenida"><span class="ok-grande">✓</span><h2>¡Listo, ya estás en la lista!</h2>
-      <p class="muted">Cuando abramos las postulaciones te escribimos a tu correo y a tu WhatsApp. No tienes que hacer nada más.</p>
-      <a class="btn" href="../">Volver al inicio</a></div>`;
-  };
+function enlazarListaEspera() { enlazarEspera(); }
+function vistaCupoLleno() {
+  return cabecera() + `<main class="wrap narrow">
+    <span class="pill-ok">Prueba de lanzamiento en Caracas</span>
+    <h2>Se llenaron los 25 cupos de esta prueba</h2>
+    <p class="muted">Estamos empezando con pocos clientes para atender a cada uno como se merece. Déjanos tus datos y te escribimos apenas se abra un cupo para ti.</p>
+    ${formEspera('cliente', 'Caracas')}
+  </main>`;
 }
 
 async function render() {
@@ -105,7 +120,10 @@ async function render() {
       if (!c.nombre) { app.innerHTML = vistaBienvenida(ruta); enlazarBienvenida(); return; }
       if (!c.llave && !llaveOmitida() && await store.soporteLlave()) { app.innerHTML = vistaLlave(); enlazarLlave(); return; }
     }
-    if (ruta === 'pedir') app.innerHTML = vistaPedir();
+    if (ruta === 'pedir') {
+      let cupo = null; try { cupo = await store.vb('cupo_clientes', {}); } catch (e) {}
+      app.innerHTML = cupo && !cupo.dentro && cupo.quedan <= 0 ? vistaCupoLleno() : vistaPedir(cupo);
+    }
     else if (ruta === 'mis') app.innerHTML = await vistaMis();
     else if (ruta === 'registro') app.innerHTML = vistaRegistro();
     else if (ruta === 'condiciones-tecnicos') app.innerHTML = vistaCondicionesTecnicos();
@@ -302,21 +320,27 @@ function vistaInicio() {
 }
 
 /* ---------------- Pedir ---------------- */
-function vistaPedir() {
+function vistaPedir(cupo) {
+  const quedan = cupo && !cupo.dentro && cupo.quedan > 0 && cupo.quedan <= 25 ? cupo.quedan : 0;
   return cabecera() + `<main class="wrap narrow">
+    ${quedan ? `<p class="cupos"><b>Prueba de lanzamiento en Caracas</b> · quedan ${quedan} de 25 cupos</p>` : ''}
     <h2>¿Qué necesitas arreglar?</h2>
     <form id="fpedir" class="form">
+      <label>¿Dónde es el trabajo?<select id="municipio" required><option value="">Elige tu municipio…</option>${MUNICIPIOS.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}<option value="otra">Otra ciudad de Venezuela</option></select></label>
+      <div id="restopedido">
       <label>Servicio<select id="servicio" required>${SERVICIOS.map(s => `<option value="${s.id}">${esc(s.nombre)}</option>`).join('')}</select></label>
       <label>Cuéntanos qué pasa<textarea id="descripcion" rows="3" required placeholder="Ej.: el aire del cuarto enfría poco y gotea"></textarea></label>
       <label>Fotos o capturas (hasta 4)<input id="fotos" type="file" accept="image/*" multiple></label>
       <div id="prev" class="fotos"></div>
-      <label>Tu zona<input id="zona" required placeholder="Ej.: El Paraíso, Caracas"></label>
+      <label>Tu urbanización o sector<input id="zona" required maxlength="80" placeholder="Ej.: El Paraíso"></label>
       <label>Tu nombre<input id="nombre" required autocomplete="given-name" value="${esc(CUENTA && CUENTA.nombre || '')}"></label>
       <label>Tu WhatsApp<input id="tel" required inputmode="tel" placeholder="0414 000 0000"></label>
       <p class="fine">Tu teléfono solo lo ve el técnico cuando tu pago esté apartado.</p>
       <label class="chk"><input type="checkbox" id="acepto" required> Acepto las <a href="#/condiciones" target="_blank">condiciones de la prueba</a></label>
       <button class="btn big" type="submit">Pedir propuestas</button>
+      </div>
     </form>
+      <div id="otraciudad" class="card suave" hidden><h3>Por ahora solo estamos en Caracas</h3><p class="muted">Pronto llegamos a tu ciudad. Déjanos tus datos y te escribimos el día que abramos allí.</p>${formEspera('cliente')}</div>
   </main>`;
 }
 
@@ -478,7 +502,7 @@ async function vistaAdmin() {
       <div class="acciones">${Object.entries(t.documentos || {}).filter(([, v]) => v).map(([k, v]) => `<button class="btn sm ghost" data-doc-ver="${esc(v)}">Ver ${esc(k)}</button>`).join('')}</div>
       <div class="controles">${CONTROLES.map(([k, l]) => `<label class="chk"><input type="checkbox" data-control="${k}" data-id="${esc(t.id)}" ${(t.controles || {})[k] ? 'checked' : ''}> ${esc(l)}</label>`).join('')}</div>
       <div class="acciones">${waBtn(t.telefono, `Hola ${t.nombre}, gracias por registrarte en VistoBueno ✓ Para verificarte, ¿podemos hablar 10 minutos hoy? Ten a mano tu cédula.`, 'Escribirle')}<button class="btn sm" data-ad="admin_verificar" data-id="${esc(t.id)}">Aprobar</button></div></div>`).join('')}` : ''}
-    ${(d.lista_espera || []).length ? `<h2>Lista de espera de profesionales (${d.lista_espera.length})</h2>${d.lista_espera.map(x => `<div class="card fila"><div class="fhead"><b>${esc(x.nombre)}</b> · ${esc(x.ciudad)}</div><p class="muted">${esc(x.correo)} · ${esc(x.telefono)} · ${esc(String(x.creado || '').slice(0, 10))}</p></div>`).join('')}` : ''}
+    ${(d.lista_espera || []).length ? `<h2>Lista de espera (${d.lista_espera.length})</h2>${d.lista_espera.map(x => `<div class="card fila"><div class="fhead"><b>${esc(x.nombre)}</b> · ${esc(x.ciudad)} <span class="estado ${x.tipo === 'cliente' ? 'e-pedido' : 'e-terminado'}">${x.tipo === 'cliente' ? 'Cliente' : 'Profesional'}</span></div><p class="muted">${esc(x.correo)} · ${esc(x.telefono)} · ${esc(String(x.creado || '').slice(0, 10))}</p></div>`).join('')}` : ''}
     <h2>Técnicos verificados</h2>
     ${d.tecnicos.filter(t => t.verificado).map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado ${t.verificado ? 'e-pagado' : 'e-pedido'}">${t.verificado ? 'Verificado' : 'Sin verificar'}</span></div><p class="muted">${esc(t.servicios.map(srv).join(' · '))}${t.telefono ? ' · ' + esc(t.telefono) : ''}</p>
       <div class="acciones"><button class="btn sm ghost" data-ad="admin_verificar" data-id="${esc(t.id)}">${t.verificado ? 'Quitar verificación' : 'Marcar verificado'}</button>${waBtn(t.telefono, msgBienvenida(t), 'Mandarle su enlace')}<button class="btn sm ghost" data-copiar="${esc(base + '#/t/' + t.token)}">Copiar enlace del técnico</button></div></div>`).join('') || '<p class="muted">Todavía no hay técnicos verificados.</p>'}
@@ -708,10 +732,14 @@ function enlazar(ruta, param) {
   if (f) {
     let subidas = [];
     $('#fotos').onchange = async e => { subidas = await leerFotos(e.target); $('#prev').innerHTML = subidas.map(u => `<img src="${esc(safeUrl(u))}" alt="">`).join(''); };
+    const mun = $('#municipio');
+    mun.onchange = () => { const otra = mun.value === 'otra'; $('#otraciudad').hidden = !otra; $('#restopedido').hidden = otra; };
+    enlazarEspera();
     f.onsubmit = async e => {
       e.preventDefault();
-      const b = f.querySelector('button'); b.disabled = true;
-      const r = await hacer('crear_pedido', { servicio: $('#servicio').value, descripcion: $('#descripcion').value.trim(), zona: $('#zona').value.trim(), cliente_nombre: $('#nombre').value.trim(), cliente_tel: $('#tel').value.trim(), acepto: $('#acepto').checked, fotos: subidas });
+      if (!MUNICIPIOS.some(([v]) => v === mun.value)) return aviso(mun.value === 'otra' ? 'Por ahora solo trabajamos en Caracas.' : 'Elige el municipio donde es el trabajo.');
+      const b = f.querySelector('#restopedido button'); b.disabled = true;
+      const r = await hacer('crear_pedido', { servicio: $('#servicio').value, descripcion: $('#descripcion').value.trim(), zona: $('#zona').value.trim(), municipio: mun.value, cliente_nombre: $('#nombre').value.trim(), cliente_tel: $('#tel').value.trim(), acepto: $('#acepto').checked, fotos: subidas });
       b.disabled = false;
       if (r) { if (store.modo === 'demo') ultimo.set(r.token); location.hash = '#/p/' + r.token; }
     };
