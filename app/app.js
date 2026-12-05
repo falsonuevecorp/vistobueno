@@ -463,6 +463,9 @@ const PRUEBA = {
 };
 const REG = { paso: 1, datos: {}, servicios: [], fotos: [], prueba: {}, docs: {}, refs: [{}, {}] };
 /* El registro se guarda en el teléfono (sin los documentos) para seguir donde quedó si cierra la página. */
+const hoyISO = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+// El certificado de antecedentes vale si se sacó hace menos de 1 mes (30 días) y no tiene fecha futura.
+const antecedentesVigente = f => { if (!/^\d{4}-\d{2}-\d{2}$/.test(f || '')) return false; const dias = (new Date(hoyISO()) - new Date(f)) / 864e5; return dias >= 0 && dias <= 30; };
 const REG_KEY = 'vb-registro';
 const guardarReg = () => { try { const { docs, retomado, ...resto } = REG; const { cedula, ...datos } = REG.datos; localStorage.setItem(REG_KEY, JSON.stringify({ ...resto, datos })); } catch (e) {} };
 const borrarReg = () => { try { localStorage.removeItem(REG_KEY); } catch (e) {} };
@@ -496,7 +499,8 @@ function vistaRegistro() {
     ${card('cedula', '🪪 Foto de tu cédula', 'accept="image/*"')}
     ${card('selfie', '🤳 Foto tuya sosteniendo la cédula', 'accept="image/*" capture="user"')}
     ${card('residencia', '🏠 Recibo de servicio o constancia a tu nombre', 'accept="image/*,application/pdf"')}
-    ${card('antecedentes', '📄 Antecedentes penales (puedes subirlo en 30 días)', 'accept="image/*,application/pdf"')}
+    ${card('antecedentes', '📄 Certificado de antecedentes penales (sacado hace menos de 1 mes)', 'accept="image/*,application/pdf"')}
+    <label>¿Qué día lo sacaste?<input id="rantf" type="date" value="${esc(d.antecedentes_fecha || '')}" max="${hoyISO()}"></label>
     <h3 style="margin-top:14px">Dos clientes que te recomienden</h3><p class="fine">Les mandamos un mensaje corto para confirmar.</p>
     ${[0, 1].map(i => `<div class="row"><label>Nombre<input data-ref="${i}" data-k="nombre" value="${esc(REG.refs[i].nombre || '')}"></label><label>WhatsApp<input data-ref="${i}" data-k="telefono" inputmode="tel" value="${esc(REG.refs[i].telefono || '')}"></label></div>`).join('')}
     <p class="fine" id="docestado"></p>`;
@@ -511,7 +515,7 @@ function guardarPaso() {
   if (REG.paso === 1) Object.assign(REG.datos, { nombre: v('#rn'), telefono: v('#rt'), zona: v('#rz') });
   if (REG.paso === 2) REG.datos.experiencia = v('#re');
   if (REG.paso === 3) document.querySelectorAll('.preg input:checked').forEach(r => (REG.prueba[r.name] = +r.value));
-  if (REG.paso === 4) { REG.datos.cedula = v('#rced'); document.querySelectorAll('[data-ref]').forEach(i => (REG.refs[+i.dataset.ref][i.dataset.k] = i.value.trim())); }
+  if (REG.paso === 4) { REG.datos.cedula = v('#rced'); REG.datos.antecedentes_fecha = v('#rantf'); document.querySelectorAll('[data-ref]').forEach(i => (REG.refs[+i.dataset.ref][i.dataset.k] = i.value.trim())); }
   if (REG.paso === 5) REG.datos.acepto = $('#racepto').checked;
 }
 function faltaPaso() {
@@ -521,7 +525,8 @@ function faltaPaso() {
   if (REG.paso === 2 && !REG.fotos.length) return 'Sube al menos una foto de un trabajo tuyo.';
   if (REG.paso === 3 && REG.servicios.slice(0, 2).some(sv => PRUEBA[sv].some((_, k) => REG.prueba[sv + '-' + k] === undefined))) return 'Responde todas las preguntas.';
   if (REG.paso === 4 && !d.cedula) return 'Escribe tu número de cédula.';
-  if (REG.paso === 4 && !(REG.docs.cedula && REG.docs.selfie && REG.docs.residencia)) return 'Sube la foto de tu cédula, tu foto con la cédula y el comprobante de residencia.';
+  if (REG.paso === 4 && !(REG.docs.cedula && REG.docs.selfie && REG.docs.residencia && REG.docs.antecedentes)) return 'Sube la foto de tu cédula, tu foto con la cédula, el comprobante de residencia y tu certificado de antecedentes penales.';
+  if (REG.paso === 4 && !antecedentesVigente(d.antecedentes_fecha)) return 'Tu certificado de antecedentes penales debe tener menos de 1 mes. Pon el día en que lo sacaste, o saca uno nuevo.';
   if (REG.paso === 4 && REG.refs.some(r => !r.nombre || !r.telefono)) return 'Pon el nombre y el WhatsApp de dos clientes que te recomienden.';
   if (REG.paso === 5 && !d.acepto) return 'Para enviar hay que aceptar las condiciones.';
   return '';
@@ -533,6 +538,7 @@ function vistaCondicionesTecnicos() {
     <li>Te pagamos los materiales al empezar y el resto el día del visto bueno del cliente, o a las 72 horas si no responde.</li>
     <li>Subes fotos de antes y después de cada trabajo.</li>
     <li>Si el cliente reporta algo, vuelves sin costo. Si no hay acuerdo, decidimos con las fotos de los dos en 48 horas.</li>
+    <li>Para recibir trabajos necesitas un certificado de antecedentes penales sacado hace menos de 1 mes.</li>
     <li>Aceptas que verifiquemos tu identidad, residencia, referencias y antecedentes. Tus documentos no se muestran en público.</li>
     <li>Tus reseñas son de trabajos pagados por VistoBueno y quedan en tu perfil.</li>
   </ol><p class="fine">Las condiciones definitivas se publican antes del lanzamiento oficial.</p></div><a class="btn" href="#/registro">Volver al registro</a></main>`;
@@ -549,7 +555,7 @@ function vistaCondiciones() {
     <li>Si el trabajo no se hace, te devolvemos todo en 24 horas.</li>
     <li>En esta prueba no cobramos comisión a nadie: pagas solo el precio del técnico.</li>
     <li>Trabajos de hasta 150 $ en esta etapa.</li>
-    <li>Cada técnico pasa por controles antes de recibir trabajos: identidad (cédula y foto), teléfono y RIF, residencia, dos referencias llamadas y entrevista; el certificado de antecedentes penales lo trae en sus primeros 30 días. Al llegar, el técnico te dice tu código de puerta.</li>
+    <li>Cada técnico pasa por controles antes de recibir trabajos: identidad (cédula y foto), teléfono y RIF, residencia, dos referencias llamadas, entrevista y certificado de antecedentes penales sacado hace menos de 1 mes. Al llegar, el técnico te dice tu código de puerta.</li>
     <li>Tus datos solo se usan para tu pedido. Tu teléfono solo lo ve el técnico cuando tu pago está apartado.</li>
     <li>Al terminar te pedimos tu reseña. Solo opina quien pagó el trabajo, y la reseña queda pegada a sus fotos.</li>
   </ol></div><a class="btn" href="#/pedir">Pedir un arreglo</a></main>`;
@@ -651,7 +657,8 @@ async function autoVerificar(t, avisar) {
   // 4. Antecedentes: su cédula y "no registra"
   if (t.documentos && t.documentos.antecedentes && !esPdf('antecedentes')) {
     avisar('Leyendo el certificado de antecedentes…');
-    try { const { data } = await m.ocr.recognize(await url('antecedentes')); const txt = normal(data.text); R.antecedentes_ok = !!dig && txt.replace(/\D/g, '').includes(dig) && /no (registra|posee|presenta)/.test(txt); }
+    try { const { data } = await m.ocr.recognize(await url('antecedentes')); const txt = normal(data.text); const f = (t.documentos.antecedentes_fecha || '').split('-'); const fechas = f.length === 3 ? [`${f[2]}/${f[1]}/${f[0]}`, `${f[2]}-${f[1]}-${f[0]}`, `${+f[2]}/${+f[1]}/${f[0]}`] : [];
+      R.antecedentes_fecha = fechas.some(x => data.text.includes(x)); R.antecedentes_ok = !!dig && txt.replace(/\D/g, '').includes(dig) && /no (registra|posee|presenta)/.test(txt) && R.antecedentes_fecha && antecedentesVigente(t.documentos.antecedentes_fecha); }
     catch (e) { R.antecedentes_ok = false; }
   }
   return R;
@@ -733,7 +740,7 @@ function enlazar(ruta, param) {
       if (REG.paso < 5) { REG.paso++; $('#app').innerHTML = vistaRegistro(); enlazar('registro'); window.scrollTo(0, 0); return; }
       const b = $('#rsig'); b.disabled = true; b.textContent = 'Enviando…';
       const d = REG.datos;
-      const r = await hacer('solicitud_tecnico', { nombre: d.nombre, telefono: d.telefono, zona: d.zona, servicios: REG.servicios, experiencia: d.experiencia || '', fotos: REG.fotos, cedula: d.cedula, documentos: REG.docs, prueba: REG.prueba, referencias_lista: REG.refs, acepto: true });
+      const r = await hacer('solicitud_tecnico', { nombre: d.nombre, telefono: d.telefono, zona: d.zona, servicios: REG.servicios, experiencia: d.experiencia || '', fotos: REG.fotos, cedula: d.cedula, antecedentes_fecha: d.antecedentes_fecha, documentos: REG.docs, prueba: REG.prueba, referencias_lista: REG.refs, acepto: true });
       b.disabled = false; b.textContent = 'Enviar mi solicitud';
       if (r) {
         const nom = (d.nombre || '').split(' ')[0];

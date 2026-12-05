@@ -118,11 +118,12 @@ function aplicar(db, accion, a) {
       if (!a.cedula) err('Escribe tu número de cédula.');
       if (!a.acepto) err('Para enviar hay que aceptar las condiciones.');
       const doc = a.documentos || {};
-      if (!doc.cedula || !doc.selfie || !doc.residencia) err('Faltan documentos: foto de la cédula, foto tuya con la cédula y comprobante de residencia.');
+      if (!doc.cedula || !doc.selfie || !doc.residencia || !doc.antecedentes) err('Faltan documentos: foto de la cédula, foto tuya con la cédula, comprobante de residencia y certificado de antecedentes penales.');
+      { const dias = (Date.now() - new Date(a.antecedentes_fecha || 'x').getTime()) / 864e5; if (!(dias >= -1 && dias <= 31)) err('Tu certificado de antecedentes penales debe tener menos de 1 mes.'); }
       const refs = (a.referencias_lista || []).filter(r => r && r.nombre && r.telefono).slice(0, 3).map(r => ({ token: token(), nombre: r.nombre, telefono: r.telefono, respuesta: null }));
       if (refs.length < 2) err('Pon dos clientes que te recomienden.');
       const puntaje = puntajePrueba(a.servicios, a.prueba || {});
-      const t = { id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono, zona: a.zona || 'Caracas', servicios: a.servicios, verificado: false, cobro: '', experiencia: a.experiencia || '', fotos: a.fotos, cedula: a.cedula, rif: a.rif || '', documentos: doc, refs, prueba_puntaje: puntaje, auto: {}, controles: { entrevista: puntaje >= 70 }, acepto: true, solicitud: true, creado: ahora() };
+      const t = { id: token(10), token: token(), nombre: a.nombre, telefono: a.telefono, zona: a.zona || 'Caracas', servicios: a.servicios, verificado: false, cobro: '', experiencia: a.experiencia || '', fotos: a.fotos, cedula: a.cedula, rif: a.rif || '', documentos: { ...doc, antecedentes_fecha: a.antecedentes_fecha }, refs, prueba_puntaje: puntaje, auto: {}, controles: { entrevista: puntaje >= 70 }, acepto: true, solicitud: true, creado: ahora() };
       db.tecnicos.push(t);
       return { ok: true };
     }
