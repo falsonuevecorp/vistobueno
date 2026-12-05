@@ -5,383 +5,666 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
-<title>VistoBueno</title>
+<meta name="theme-color" content="#0B0D0C">
+<title>VistoBueno · Arréglalo hoy, paga cuando lo veas listo</title>
+<meta name="description" content="Profesionales verificados en Caracas. El profesional pone un precio justo antes de ir, tu dinero queda apartado y solo le llega cuando das tu visto bueno.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@500;700;800&family=Inter:wght@400;500;600&display=swap">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap">
 <style>
-/* Layout: plataforma estilo gran tecnológica. Banda negra con buscador arriba, cuerpo blanco con secciones de una idea cada una, Doble Check como producto propio, pie de 4 columnas. */
 :root{
-  --bg:#ffffff; --soft:#f3f4f2; --ink:#0b0d0c; --muted:#5d625f; --line:#e4e6e3;
-  --night:#0b0d0c; --night-2:#1b1e1c; --night-ink:#ffffff; --night-muted:#a7aca9;
-  --green:#2E6B3F; --check:#C9E05A; --green-soft:#F1F6DA;
-  --display:"Schibsted Grotesk","Helvetica Neue",Arial,sans-serif;
-  --body:"Inter","Helvetica Neue",Arial,sans-serif;
+  --noche:#0E3B24; --hoja:#2E6B3F; --lima:#C9E05A; --lima-2:#DCEB8E; --lima-soft:#F2F7DC;
+  --hueso:#EEECE6; --hueso-2:#F7F6F2; --ink:#0B0D0C; --muted:#5E635F; --line:#E3E2DC;
+  --r:22px; --sh:0 30px 60px -28px rgba(14,30,20,.28),0 2px 6px rgba(14,30,20,.05);
 }
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
-  --bg:#0f1110; --soft:#181b19; --ink:#f2f4f3; --muted:#a2a8a4; --line:#2a2e2c;
-  --night:#000000; --night-2:#151816; --green:#C9E05A; --check:#C9E05A; --green-soft:#24301A; color-scheme:dark}}
-:root[data-theme="dark"]{
-  --bg:#0f1110; --soft:#181b19; --ink:#f2f4f3; --muted:#a2a8a4; --line:#2a2e2c;
-  --night:#000000; --night-2:#151816; --green:#C9E05A; --check:#C9E05A; --green-soft:#24301A; color-scheme:dark}
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:16px;line-height:1.55}
+html{scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:#fff;color:var(--ink);font-family:"Inter",-apple-system,"Helvetica Neue",Arial,sans-serif;font-size:17px;line-height:1.55;-webkit-font-smoothing:antialiased}
 a{color:inherit}
-.wrap{max-width:1180px;margin:0 auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-h1,h2,h3{font-family:var(--display);margin:0;line-height:1.05;text-wrap:balance;letter-spacing:-.02em}
-h2{font-size:clamp(30px,4.6vw,48px);font-weight:800}
-h3{font-size:20px;font-weight:700;letter-spacing:-.01em}
+img{display:block;max-width:100%}
+.wrap{max-width:1200px;margin:0 auto;padding-left:max(22px,env(safe-area-inset-left,0px));padding-right:max(22px,env(safe-area-inset-right,0px))}
+h1,h2,h3{margin:0;font-weight:800;letter-spacing:-.035em;line-height:1.02;text-wrap:balance}
+h2{font-size:clamp(34px,5vw,60px)}
+h3{font-size:21px;letter-spacing:-.02em;line-height:1.2}
 p{margin:0}
-section{padding-block:88px}
-.muted{color:var(--muted)}
-.eyebrow{font-size:13px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--green)}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;font:600 16px/1 var(--body);padding:15px 22px;border-radius:10px;border:0;cursor:pointer;text-decoration:none;white-space:nowrap}
-.btn-dark{background:var(--ink);color:var(--bg)}
-.btn-light{background:#fff;color:#0b0d0c}
-.btn-green{background:var(--check);color:#0E3B24}
-.btn-ghost{background:transparent;color:inherit;border:1px solid currentColor}
-a:focus-visible,.btn:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--check);outline-offset:3px}
-.mark{display:inline-flex;align-items:center;gap:8px;font-family:var(--display);font-weight:800;font-size:22px;letter-spacing:-.03em;text-decoration:none}
-.mark i{font-style:normal;display:block;flex:none;width:30px;height:30px;background:url(marca/icono.svg) center/contain no-repeat;font-size:0;color:transparent}.mark{font-size:0!important;gap:9px}.mark::after{content:"";display:block;height:19px;aspect-ratio:7.332;background:currentColor;-webkit-mask:url(marca/nombre.svg) center/contain no-repeat;mask:url(marca/nombre.svg) center/contain no-repeat}
+section{padding-block:clamp(72px,10vw,128px)}
+.eyebrow{display:inline-flex;align-items:center;gap:8px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--hoja)}
+.eyebrow:before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lima);box-shadow:0 0 0 4px rgba(201,224,90,.25)}
+.lead{font-size:clamp(18px,1.6vw,21px);color:var(--muted);max-width:56ch;margin-top:18px}
+.mk{background:linear-gradient(transparent 58%,var(--lima) 58%,var(--lima) 92%,transparent 92%);padding:0 .08em}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;font-family:inherit;font-weight:700;font-size:16px;line-height:1;padding:17px 24px;border-radius:999px;border:0;cursor:pointer;text-decoration:none;white-space:nowrap;transition:transform .18s ease,background .18s ease,box-shadow .18s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-lima{background:var(--lima);color:var(--noche)}
+.btn-lima:hover{background:#D6EA6E;box-shadow:0 10px 30px -10px rgba(201,224,90,.7)}
+.btn-ink{background:var(--ink);color:#fff}
+.btn-ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 1.5px currentColor}
+.btn .ar{transition:transform .18s ease}.btn:hover .ar{transform:translateX(3px)}
 
-/* Menú */
-.nav{background:var(--night);color:var(--night-ink)}
+/* barra de prueba y menú */
+.testbar{background:var(--lima);color:var(--noche);font-size:14px;font-weight:600;text-align:center;padding:9px 16px}
+.nav{position:sticky;top:0;z-index:50;background:rgba(11,13,12,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);color:#fff;border-bottom:1px solid rgba(255,255,255,.07)}
 .nav .wrap{display:flex;align-items:center;gap:28px;height:68px}
-.nav ul{display:flex;gap:22px;list-style:none;margin:0;padding:0;font-size:15px;font-weight:500}
-.nav ul a{text-decoration:none;opacity:.9}
-.nav .right{margin-left:auto;display:flex;gap:10px;align-items:center}
-.nav .right a.link{font-size:15px;font-weight:500;text-decoration:none;padding:8px 12px}
-.nav .btn{padding:11px 16px;font-size:15px}
+.mark{display:inline-flex;align-items:center;gap:10px;text-decoration:none;color:currentColor;font-size:0}
+.mark i{display:block;flex:none;width:32px;height:32px;background:url(marca/icono.svg) center/contain no-repeat}
+.mark::after{content:"";display:block;height:20px;aspect-ratio:7.332;background:currentColor;-webkit-mask:url(marca/nombre.svg) center/contain no-repeat;mask:url(marca/nombre.svg) center/contain no-repeat}
+.nav ul{display:flex;gap:26px;white-space:nowrap;list-style:none;margin:0;padding:0;font-size:15px;font-weight:500}
+.nav ul a{text-decoration:none;opacity:.82}.nav ul a:hover{opacity:1}
+.nav .right{margin-left:auto;display:flex;align-items:center;gap:18px;font-size:15px;font-weight:600}
+.nav .right .link{text-decoration:none;opacity:.85}
+.nav .btn{padding:12px 18px;font-size:15px}
+@media (max-width:1080px){.nav ul{display:none}}@media (max-width:600px){.nav .right .link{display:none}}
 
-/* Hero */
-.hero{background:var(--night);color:var(--night-ink);padding-block:56px 96px}
-.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:56px;align-items:center}
-.hero h1{font-size:clamp(42px,7vw,76px);font-weight:800}
-.hero h1 span{color:var(--check)}
-.hero .sub{color:var(--night-muted);font-size:19px;max-width:44ch;margin-top:20px}
-.search{margin-top:32px;background:#fff;border-radius:16px;padding:10px;display:grid;grid-template-columns:1.3fr 1fr auto;gap:8px;max-width:620px}
-.search label{display:flex;flex-direction:column;gap:2px;padding:8px 12px;border-radius:10px;background:#f3f4f2;color:#0b0d0c;font-size:12px;font-weight:600;min-width:0}
-.search input,.search select{border:0;background:transparent;font:500 16px var(--body);color:#0b0d0c;padding:2px 0;width:100%;outline:none}
-.search .btn{background:#0b0d0c;color:#fff;height:100%}
-.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:18px}
-.chip{display:inline-flex;align-items:center;gap:8px;padding:9px 14px;border-radius:99px;background:var(--night-2);color:var(--night-ink);font-size:14px;font-weight:500;text-decoration:none;border:1px solid #2a2e2c}
-.chip svg{width:18px;height:18px}
-.chip.soon{opacity:.55}
-.searchmsg{margin-top:12px;font-size:14px;color:var(--check)}
+/* inicio */
+.hero{background:var(--ink);color:#fff;position:relative;overflow:hidden;padding-block:clamp(48px,7vw,96px) clamp(64px,8vw,110px)}
+.hero:before{content:"";position:absolute;width:900px;height:900px;right:-260px;top:-320px;background:radial-gradient(circle,rgba(201,224,90,.20),rgba(201,224,90,0) 62%);pointer-events:none}
+.hero-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:56px;align-items:center;position:relative}
+.hero .eyebrow{color:var(--lima)}
+.hero h1{font-size:clamp(44px,6vw,84px);margin-top:20px}
+.hero h1 span{color:var(--lima)}
+.hero .lead{color:#B9BEBA;max-width:50ch}
+.doors{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;margin-top:34px}
+.door{background:#161917;border:1px solid #262A27;border-radius:var(--r);padding:22px;display:flex;flex-direction:column;gap:12px;text-decoration:none;transition:border-color .2s ease}
+.door:hover{border-color:#3A4038}
+.door small{font-size:13px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#8E948F}
+.door b{font-size:23px;letter-spacing:-.02em;line-height:1.15}
+.door p{color:#A6ACA7;font-size:15px}
+.door form{display:flex;gap:8px;margin-top:auto;background:#0B0D0C;border:1px solid #2A2E2B;border-radius:999px;padding:6px}
+.door input{flex:1;min-width:0;background:transparent;border:0;color:#fff;font-family:inherit;font-weight:500;font-size:16px;padding:0 12px;outline:none}
+.door input::placeholder{color:#6F7570}
+.door form .btn{padding:13px 18px;font-size:15px}
+.door.pro .go{display:inline-flex;align-items:center;gap:8px;font-weight:700;color:var(--lima);margin-top:auto}
+.sr{position:absolute;left:-9999px}
+.hero-art{position:relative;min-height:560px}
+.hero-photo{position:absolute;right:0;top:0;width:82%;height:100%;border-radius:28px;overflow:hidden}
+.hero-photo img{width:100%;height:100%;object-fit:cover}
+.hero-photo:after{content:"";position:absolute;inset:0;background:linear-gradient(200deg,rgba(11,13,12,0) 40%,rgba(11,13,12,.55))}
+.phone{background:#fff;color:var(--ink);border-radius:30px;box-shadow:0 40px 80px -30px rgba(0,0,0,.6);padding:18px;width:300px}
+.hero .phone{position:absolute;left:0;bottom:34px}
+.ph-top{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:#8A8F8B;font-weight:600}
+.ph-top .mini{width:20px;height:20px;background:url(marca/icono.svg) center/contain no-repeat}
+.job{margin-top:14px;display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.job b{font-size:16px;letter-spacing:-.01em}
+.tag{font-size:11px;font-weight:700;padding:5px 9px;border-radius:999px;background:var(--hueso);color:var(--muted)}
+.who{display:flex;align-items:center;gap:10px;margin-top:14px;font-size:13px;color:var(--muted);line-height:1.35}
+.who img{width:38px;height:38px;border-radius:50%;object-fit:cover;flex:none}
+.who b{display:block;color:var(--ink);font-size:14px}
+.state{margin-top:14px;border-radius:16px;padding:14px;background:var(--lima-soft);display:flex;justify-content:space-between;align-items:center;transition:background .35s ease}
+.state small{display:block;font-size:12px;color:var(--muted)}
+.state b{font-size:15px;color:var(--noche)}
+.state .amt{white-space:nowrap;font-size:22px;font-weight:800;letter-spacing:-.03em}
+.ph-btn{margin-top:12px;width:100%;border-radius:14px;padding:14px;border:0;font-family:inherit;font-weight:700;font-size:15px;background:var(--ink);color:#fff;transition:background .35s ease,color .35s ease}
+.ph-btn.ok{background:var(--lima);color:var(--noche)}
+.steps-dots{display:flex;gap:6px;margin-top:12px}
+.steps-dots i{flex:1;height:4px;border-radius:4px;background:#E7E6E0;transition:background .35s ease}
+.steps-dots i.on{background:var(--hoja)}
+@media (max-width:1120px){.hero-grid{grid-template-columns:1fr}.doors{max-width:760px}.hero-art{min-height:470px}.hero-photo{width:100%}.hero .phone{left:16px;bottom:16px;width:280px}}
+@media (max-width:560px){.doors{grid-template-columns:1fr}.hero-art{min-height:430px}}
 
-/* App mock */
-.device{background:#fff;color:#0b0d0c;border-radius:30px;padding:18px;max-width:380px;width:100%;margin-left:auto;box-shadow:0 40px 80px -30px rgba(0,0,0,.6)}
-.device .top{display:flex;justify-content:space-between;font-size:12px;color:#6b706d;padding:0 4px 12px}
-.dc{border:1px solid #e4e6e3;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px}
-.dc-h{display:flex;justify-content:space-between;align-items:center;gap:10px}
-.dc-h b{font-size:15px}
-.tagx{font-size:11px;font-weight:600;color:#5d625f;background:#f3f4f2;border-radius:99px;padding:3px 8px}
-.pro{display:flex;gap:10px;align-items:center;font-size:14px}
-.av{width:38px;height:38px;border-radius:50%;background:#F1F6DA;color:#2E6B3F;display:grid;place-items:center;font-weight:700;flex:none}
-.pro small{display:block;color:#6b706d;font-size:12px}
-.shots{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.shot{aspect-ratio:4/3;border-radius:12px;position:relative;max-width:100%}
-.shot.a{background:linear-gradient(150deg,#d9dcda,#a9afab)}
-.shot.b{background:linear-gradient(150deg,#E9F1C8,#B9D06A)}
-.shot em{position:absolute;left:8px;bottom:6px;font-style:normal;font-size:11px;font-weight:600;background:rgba(255,255,255,.85);padding:2px 7px;border-radius:99px}
-.hold{display:flex;justify-content:space-between;align-items:center;background:#f3f4f2;border-radius:12px;padding:10px 12px;font-size:13px}
-.hold b{white-space:nowrap;font-size:17px;font-variant-numeric:tabular-nums}
-.hold .st{color:#2E6B3F;font-weight:600;display:block}
-.vb{width:100%;background:#0b0d0c;color:#fff}
-.vb .tk{color:#C9E05A;letter-spacing:-.22em;margin-right:.22em;font-weight:800}
-.dc.done .vb{display:none}
-.donemsg{display:none;text-align:center;font-size:14px;font-weight:600;color:#2E6B3F}
-.dc.done .donemsg{display:block}
+/* franja de confianza */
+.trust{border-bottom:1px solid var(--line)}
+.trust .wrap{display:grid;grid-template-columns:repeat(4,1fr)}
+.trust div{display:flex;gap:12px;align-items:center;padding:26px 18px;font-weight:600;font-size:15px;line-height:1.3}
+.trust div+div{border-left:1px solid var(--line)}
+.trust svg{flex:none;width:34px;height:34px;padding:7px;border-radius:10px;background:var(--lima-soft);color:var(--noche)}
+@media (max-width:900px){.trust .wrap{grid-template-columns:1fr 1fr}.trust div:nth-child(3){border-left:0}.trust div:nth-child(n+3){border-top:1px solid var(--line)}}
+@media (max-width:480px){.trust div{padding:18px 10px;font-size:14px}}
 
-/* Pasos */
-.head{display:flex;justify-content:space-between;align-items:end;gap:24px;flex-wrap:wrap}
-.head p{max-width:46ch}
-.steps{display:grid;grid-template-columns:repeat(4,1fr);gap:28px;margin-top:48px;list-style:none;padding:0;counter-reset:s}
-.steps li{display:flex;flex-direction:column;gap:12px;min-width:0;counter-increment:s}
-.steps .ic{width:52px;height:52px;border-radius:14px;background:var(--soft);display:grid;place-items:center}
-.steps .ic svg{width:26px;height:26px;stroke:var(--ink)}
-.steps h3::before{content:counter(s) ". ";color:var(--muted);font-weight:500}
-.steps li:last-child .ic{background:var(--check)}
-.steps li:last-child .ic svg{stroke:#0E3B24}
+/* video */
+.video{background:var(--hueso-2)}
+.video-grid{display:grid;grid-template-columns:1fr 360px;gap:64px;align-items:center}
+.video video{width:min(360px,100%);border-radius:28px;box-shadow:var(--sh);background:#ddd}
+.video ul{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:14px}
+.video li{display:flex;gap:12px;align-items:flex-start;font-size:17px}
+.video li b{flex:none;width:28px;height:28px;border-radius:50%;background:var(--ink);color:var(--lima);display:grid;place-items:center;font-size:13px}
+@media (max-width:860px){.video-grid{grid-template-columns:1fr;justify-items:center}.video-grid>div{justify-self:stretch}}
 
-/* Servicios */
-.services{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
-.svc{background:var(--soft);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:10px;text-decoration:none;min-height:200px;min-width:0}
-.svc svg{width:34px;height:34px;stroke:var(--ink)}
-.svc p{font-size:14px;color:var(--muted);flex:1}
-.svc span{font-size:14px;font-weight:600}
-.svc span::after{content:" →"}
-
-/* Doble Check */
-.dcheck{background:var(--night);color:var(--night-ink)}
-.dcheck-grid{display:grid;grid-template-columns:.9fr 1.1fr;gap:64px;align-items:center}
-.seal{display:inline-flex;align-items:center;gap:12px;font-family:var(--display);font-weight:800;font-size:22px}
-.seal i{font-style:normal;width:46px;height:46px;border-radius:50%;background:var(--check);color:#0E3B24;display:grid;place-items:center;font-size:20px;letter-spacing:-.22em;padding-right:.22em}
-.dcheck h2{margin-top:22px}
-.dcheck .sub{color:var(--night-muted);margin-top:18px;font-size:18px;max-width:46ch}
-.promises{display:grid;grid-template-columns:1fr 1fr;gap:1px;background:#2a2e2c;border-radius:20px;overflow:hidden}
-.promises div{background:var(--night-2);padding:26px;display:flex;flex-direction:column;gap:8px;min-width:0}
-.promises b{font-family:var(--display);font-size:19px}
-.promises p{color:var(--night-muted);font-size:15px}
-.fine{font-size:13px;color:var(--night-muted);margin-top:18px}
-
-/* Reputación */
-.rep-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
-.profile{border:1px solid var(--line);border-radius:22px;padding:24px;display:flex;flex-direction:column;gap:16px;max-width:460px;background:var(--bg)}
-.profile .pro{font-size:16px}
-.profile .av{width:52px;height:52px;font-size:18px}
-.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
-.stats div{background:var(--soft);border-radius:12px;padding:12px 6px}
-.stats b{display:block;font-family:var(--display);font-size:22px;font-variant-numeric:tabular-nums}
-.stats small{font-size:12px;color:var(--muted)}
-.rv{border-top:1px solid var(--line);padding-top:14px;font-size:15px}
-.rv .ok{display:block;margin-top:8px;font-size:12px;font-weight:600;color:var(--green)}
-.list{list-style:none;padding:0;margin:28px 0 0;display:flex;flex-direction:column;gap:18px}
-.list li{display:flex;gap:14px}
-.list li::before{content:"✓✓";flex:none;color:var(--green);font-weight:800;letter-spacing:-.22em;width:26px}
-
-/* Profesionales */
-.earn{background:var(--soft)}
-.earn-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:56px;align-items:center}
-.perks{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-top:32px}
-.perks div{display:flex;flex-direction:column;gap:6px}
-.perks b{font-family:var(--display);font-size:18px}
-.perks p{font-size:15px;color:var(--muted)}
-.payout{background:var(--bg);border-radius:22px;padding:26px;border:1px solid var(--line);display:flex;flex-direction:column;gap:14px}
-.payout .row{display:flex;justify-content:space-between;font-size:15px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line);padding-bottom:10px}
-.payout .row b{font-weight:600}
-.payout .total{font-family:var(--display);font-size:34px;font-weight:800;color:var(--green)}
-
-/* Ciudades */
-.cities{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
-.city{border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:6px}
-.city b{font-family:var(--display);font-size:22px}
-.city .on{color:var(--green);font-weight:600;font-size:14px}
-.city .off{color:var(--muted);font-size:14px}
-
-/* App */
-.app{display:flex;justify-content:space-between;align-items:center;gap:32px;background:var(--night);color:var(--night-ink);border-radius:28px;padding:48px;flex-wrap:wrap}
-.app p{color:var(--night-muted);margin-top:10px}
-.stores{display:flex;gap:10px;flex-wrap:wrap}
-.store{display:inline-flex;flex-direction:column;padding:10px 18px;border-radius:12px;border:1px solid #3a3f3c;font-size:12px;color:var(--night-muted);min-width:150px}
-.store b{color:var(--night-ink);font-size:16px}
-
-/* Pie */
-footer{border-top:1px solid var(--line);padding-block:56px 40px;font-size:14px}
-.fcols{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:32px}
-.fcols h4{font-size:14px;margin:0 0 14px;font-weight:600}
-.fcols ul{list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:10px;color:var(--muted)}
-.fcols a{text-decoration:none}
-.legal{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;margin-top:44px;color:var(--muted);font-size:13px}
-
-@media (max-width:940px){
-  .nav ul{display:none}
-  .hero-grid,.dcheck-grid,.rep-grid,.earn-grid{grid-template-columns:1fr;gap:44px}
-  .device{margin-left:0}
-  .steps,.services,.cities{grid-template-columns:1fr 1fr}
-  .fcols{grid-template-columns:1fr 1fr}
-  section{padding-block:64px}
+/* así viaja tu dinero */
+.flow .head{max-width:780px}
+.flow-grid{display:grid;grid-template-columns:1fr 380px;gap:72px;margin-top:56px}
+.fstep{min-height:58vh;display:flex;flex-direction:column;justify-content:center;padding-left:64px;position:relative;opacity:.32;transition:opacity .35s ease}
+.fstep.on{opacity:1}
+.fstep .n{position:absolute;left:0;top:50%;transform:translateY(-50%);width:44px;height:44px;border-radius:50%;border:1.5px solid var(--line);display:grid;place-items:center;font-weight:800;font-size:16px;background:#fff;transition:all .35s ease}
+.fstep.on .n{background:var(--ink);color:var(--lima);border-color:var(--ink)}
+.fstep h3{font-size:clamp(24px,3vw,36px);letter-spacing:-.03em;line-height:1.08}
+.fstep p{color:var(--muted);margin-top:12px;max-width:44ch;font-size:18px}
+.flow-sticky{position:sticky;top:110px;height:min(640px,calc(100vh - 140px));display:flex;align-items:center;justify-content:center}
+.dev{width:330px;height:600px;border-radius:46px;background:var(--ink);padding:12px;box-shadow:0 50px 90px -40px rgba(14,30,20,.55)}
+.dev-in{position:relative;width:100%;height:100%;border-radius:36px;background:var(--hueso-2);overflow:hidden}
+.dev-in:before{content:"";position:absolute;left:50%;top:10px;width:96px;height:26px;border-radius:20px;background:var(--ink);transform:translateX(-50%);z-index:3}
+.scr{position:absolute;inset:0;padding:54px 20px 20px;display:flex;flex-direction:column;gap:12px;opacity:0;transform:translateY(16px) scale(.98);transition:opacity .45s ease,transform .45s ease}
+.scr.on{opacity:1;transform:none}
+.scr .bar{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+.scr .bar i{width:22px;height:22px;background:url(marca/icono.svg) center/contain no-repeat}
+.scr .bar span{margin-left:auto;font-weight:600;color:var(--muted);font-size:12px}
+.card{background:#fff;border-radius:20px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.05),0 10px 24px -14px rgba(0,0,0,.18)}
+.card small{display:block;font-size:12px;color:var(--muted);font-weight:500}
+.card b{font-size:16px;letter-spacing:-.01em}
+.card .big{font-size:34px;font-weight:800;letter-spacing:-.04em;line-height:1}
+.ph-photo{border-radius:16px;overflow:hidden;height:150px;position:relative}
+.ph-photo img{width:100%;height:100%;object-fit:cover}
+.ph-photo em{position:absolute;left:10px;bottom:10px;font-style:normal;font-size:11px;font-weight:700;background:rgba(255,255,255,.92);padding:5px 9px;border-radius:999px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pill-ok{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--noche);background:var(--lima);padding:6px 10px;border-radius:999px}
+.lock{width:84px;height:84px;border-radius:50%;background:var(--ink);display:grid;place-items:center;margin:8px auto 4px}
+.code{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.code b{background:#fff;border-radius:14px;height:76px;display:grid;place-items:center;font-size:40px;font-weight:800;box-shadow:0 8px 20px -12px rgba(0,0,0,.25)}
+.vb-big{margin-top:auto;border-radius:18px;padding:18px;text-align:center;font-weight:800;font-size:17px;background:var(--lima);color:var(--noche)}
+.paid{display:flex;flex-direction:column;align-items:center;text-align:center;gap:10px;margin-top:30px}
+.paid .ring{width:120px;height:120px;border-radius:50%;background:var(--lima);display:grid;place-items:center;box-shadow:0 0 0 14px rgba(201,224,90,.25)}
+@media (max-width:900px){
+  .flow-grid{grid-template-columns:1fr;gap:0;margin-top:24px}
+  .flow-sticky{order:-1;top:68px;height:auto;z-index:2;padding:12px 0 22px;background:linear-gradient(#fff 94%,rgba(255,255,255,0))}
+  .dev{width:196px;height:350px;border-radius:32px;padding:8px}.dev-in{border-radius:25px}.dev-in:before{width:64px;height:18px;top:7px}
+  .scr{padding:34px 11px 11px;gap:7px}
+  .scr .bar{font-size:11px}.scr .bar i{width:16px;height:16px}
+  .scr .card{padding:9px 10px;border-radius:14px}.card b{font-size:12px}.card small{font-size:10px}.card .big{font-size:22px}
+  .ph-photo{height:74px;border-radius:12px}.ph-photo em{font-size:9px}.code b{height:44px;font-size:22px;border-radius:10px}
+  .lock{width:50px;height:50px}.lock svg{width:24px;height:24px}.paid{margin-top:12px}.paid .ring{width:70px;height:70px;box-shadow:0 0 0 8px rgba(201,224,90,.25)}
+  .vb-big{padding:10px;font-size:12px;border-radius:12px}.who img{width:28px;height:28px}.who{font-size:10px}.who b{font-size:12px}.pill-ok{font-size:10px}
+  .fstep{min-height:52vh;padding:20px 0 20px 58px}
 }
-@media (max-width:560px){
-  .nav .right a.link{display:none}
-  .search{grid-template-columns:1fr}
-  .steps,.services,.promises,.perks{grid-template-columns:1fr}
-  .cities{grid-template-columns:1fr 1fr}
-  .app{padding:28px}
-  .hero{padding-block:36px 64px}
-}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
-.truststrip{display:flex;flex-wrap:wrap;gap:10px 26px;margin-top:26px;font-size:14px;color:var(--night-muted)}
-.truststrip span::before{content:"✓✓ ";color:var(--check);font-weight:800;letter-spacing:-.18em}
-.heroart{position:relative;padding-bottom:40px}
-.heroart>img{width:100%;aspect-ratio:4/5;max-height:620px;object-fit:cover;border-radius:24px;display:block}
-.heroart .device{position:absolute;left:-48px;bottom:0;max-width:320px;width:320px;padding:14px;border-radius:24px}
-.heroart .device .shots{display:none}
-.svc{padding:0 22px 22px;overflow:hidden}
-.svc img{width:calc(100% + 44px);max-width:none;margin:0 -22px 8px;aspect-ratio:4/3;object-fit:cover;display:block}
-.dcimg{width:100%;aspect-ratio:16/10;object-fit:cover;border-radius:20px;margin-top:28px;display:block}
-@media (max-width:940px){.heroart .device{left:16px;max-width:290px}}
-@media (max-width:560px){.heroart{padding-bottom:0}.heroart .device{position:relative;left:auto;margin:-120px 12px 0;max-width:none;width:auto}}
-.testbar{background:var(--check);color:#0E3B24;font-size:14px;font-weight:600;text-align:center;padding-block:9px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+
+/* servicios */
+.serv .head{display:flex;justify-content:space-between;align-items:flex-end;gap:30px;flex-wrap:wrap}
+.serv-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:44px}
+.sv{border-radius:var(--r);overflow:hidden;background:var(--hueso-2);text-decoration:none;display:flex;flex-direction:column;transition:transform .25s ease,box-shadow .25s ease}
+.sv:hover{transform:translateY(-3px);box-shadow:var(--sh)}
+.sv .im{height:200px;overflow:hidden}
+.sv .im img{width:100%;height:100%;object-fit:cover;transition:transform .5s ease}
+.sv:hover .im img{transform:scale(1.04)}
+.sv .tx{padding:20px;display:flex;flex-direction:column;gap:6px;flex:1}
+.sv .ref{font-size:14px;color:var(--muted)}
+.sv .go{margin-top:auto;padding-top:10px;font-weight:700;font-size:15px;display:inline-flex;gap:6px;align-items:center}
+.sv.ic .im{display:grid;place-items:center;background:var(--noche)}
+.sv.ic .im svg{width:68px;height:68px;color:var(--lima)}
+.soon{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}
+.soon span{font-size:14px;font-weight:600;padding:9px 14px;border-radius:999px;border:1px dashed #C9C8C0;color:var(--muted)}
+@media (max-width:900px){.serv-grid{grid-template-columns:1fr 1fr}}
+@media (max-width:560px){.serv-grid{grid-template-columns:1fr}.sv .im{height:170px}}
+
+/* precio justo */
+.price{background:var(--hueso)}
+.price-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.vs{display:grid;gap:16px}
+.vs .card{padding:22px 24px;border-radius:24px}
+.vs .bad .lines{display:flex;justify-content:space-between;align-items:center;margin-top:10px;font-size:16px}
+.vs .bad s{color:#9A9E9B;font-size:26px;font-weight:800}
+.vs .bad .up{font-size:34px;font-weight:800;color:#C2412D;letter-spacing:-.03em}
+.vs .bad .q{display:block;margin-top:10px;font-size:15px;color:var(--muted);font-style:italic}
+.vs .good{background:var(--ink);color:#fff}
+.vs .good small{color:#9EA49F}
+.vs .good .trio{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:14px}
+.vs .good .trio div{background:#1C201D;border-radius:14px;padding:12px}
+.vs .good .trio b{display:block;font-size:24px;letter-spacing:-.03em;color:var(--lima)}
+.checks{list-style:none;padding:0;margin:28px 0 0;display:grid;gap:16px}
+.checks li{display:flex;gap:14px;align-items:flex-start}
+.checks li:before{content:"";flex:none;width:26px;height:26px;margin-top:1px;border-radius:50%;background:var(--ink) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='m6 12.5 4 4 8-9' fill='none' stroke='%23C9E05A' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>") center/16px no-repeat}
+@media (max-width:900px){.price-grid{grid-template-columns:1fr;gap:40px}}
+
+/* seguridad */
+.safe-grid{display:grid;grid-template-columns:1.1fr .9fr;gap:64px;align-items:start;margin-top:48px}
+.ctrls{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.ctrl{border:1px solid var(--line);border-radius:20px;padding:20px}
+.ctrl .ix{font-size:13px;font-weight:800;color:var(--hoja)}
+.ctrl b{display:block;margin-top:8px;font-size:18px;letter-spacing:-.01em}
+.ctrl p{color:var(--muted);font-size:15px;margin-top:6px}
+.ctrl.door-code{grid-column:1/-1;background:var(--ink);color:#fff;border-color:var(--ink);display:flex;gap:22px;align-items:center}
+.ctrl.door-code p{color:#A9AEAA}
+.ctrl.door-code .dg{display:flex;gap:6px;flex:none}
+.ctrl.door-code .dg i{font-style:normal;width:42px;height:52px;border-radius:10px;background:#fff;color:var(--ink);display:grid;place-items:center;font-size:26px;font-weight:800}
+.profile{position:sticky;top:110px}
+.profile .card{border-radius:26px;padding:24px;box-shadow:var(--sh)}
+.pf-head{display:flex;gap:14px;align-items:center}
+.pf-head img{width:64px;height:64px;border-radius:50%;object-fit:cover}
+.pf-head b{font-size:20px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:18px}
+.stats div{background:var(--hueso-2);border-radius:14px;padding:12px}
+.stats b{display:block;font-size:20px;letter-spacing:-.02em}
+.badges{display:flex;flex-wrap:wrap;gap:6px;margin-top:16px}
+.badges span{font-size:12px;font-weight:600;padding:6px 10px;border-radius:999px;background:var(--lima-soft);color:var(--noche)}
+.rev{margin-top:16px;border-top:1px solid var(--line);padding-top:16px;font-size:15px}
+.rev small{margin-top:6px}
+@media (max-width:900px){.safe-grid{grid-template-columns:1fr}.profile{position:static}}
+@media (max-width:560px){.ctrls{grid-template-columns:1fr}.ctrl.door-code{flex-direction:column;align-items:flex-start}}
+
+/* garantía */
+.guar{background:var(--noche);color:#fff;position:relative;overflow:hidden}
+.guar:after{content:"";position:absolute;width:700px;height:700px;left:-200px;bottom:-380px;background:radial-gradient(circle,rgba(201,224,90,.22),rgba(201,224,90,0) 65%)}
+.guar-grid{display:grid;grid-template-columns:auto 1fr;gap:64px;align-items:center;position:relative;z-index:1}
+.seal{width:250px;height:250px;position:relative;flex:none}
+.seal svg.txt{position:absolute;inset:0;animation:spin 26s linear infinite}
+.seal .core{position:absolute;inset:38px;border-radius:50%;background:var(--lima);display:grid;place-items:center}
+.seal .core img{width:62%}
+@keyframes spin{to{transform:rotate(360deg)}}
+.guar h2 span{color:var(--lima)}
+.guar .lead{color:#B8C4BC}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:34px}
+.g3 div{border:1px solid rgba(255,255,255,.14);border-radius:18px;padding:18px}
+.g3 b{display:block;font-size:21px;line-height:1.2;margin-bottom:6px;letter-spacing:-.03em;color:var(--lima)}
+.g3 span{font-size:15px;color:#C9D3CC}
+@media (max-width:900px){.guar-grid{grid-template-columns:1fr;gap:36px}.seal{width:200px;height:200px}.seal .core{inset:30px}}
+@media (max-width:560px){.g3{grid-template-columns:1fr}}
+
+/* desde afuera */
+.away-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.away-art{position:relative}
+.away-art .pic{border-radius:28px;overflow:hidden;height:520px}
+.away-art .pic img{width:100%;height:100%;object-fit:cover}
+.notif{position:absolute;right:-18px;bottom:40px;width:300px;background:#fff;border-radius:20px;padding:14px 16px;box-shadow:var(--sh);display:flex;gap:12px;align-items:flex-start;line-height:1.35}
+.notif i{flex:none;width:38px;height:38px;background:url(marca/icono.svg) center/contain no-repeat}
+.notif b{font-size:14px}.notif p{font-size:14px;color:var(--muted)}
+.notif.t{top:36px;bottom:auto;left:-18px;right:auto;width:260px}
+.soon-note{margin-top:22px;font-size:15px;color:var(--muted);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.soon-note b{color:var(--noche);background:var(--lima);font-size:12px;padding:4px 8px;border-radius:999px}
+@media (max-width:900px){.away-grid{grid-template-columns:1fr;gap:40px}.away-art .pic{height:400px}.notif{right:12px;width:270px}.notif.t{left:12px;width:240px}}
+
+/* profesionales */
+.pro{background:var(--ink);color:#fff}
+.pro-grid{display:grid;grid-template-columns:1fr 1fr;gap:64px;align-items:center}
+.pro .eyebrow{color:var(--lima)}
+.pro .lead{color:#AEB3AF}
+.pro .checks li:before{background-color:var(--lima);background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='m6 12.5 4 4 8-9' fill='none' stroke='%230E3B24' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/></svg>")}
+.pay{background:#fff;color:var(--ink);border-radius:28px;padding:26px;box-shadow:0 40px 80px -40px rgba(0,0,0,.6)}
+.pay .ln{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px}
+.pay .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;gap:12px}
+.pay .tot b{font-size:44px;letter-spacing:-.04em;color:var(--hoja)}
+.pro .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
+@media (max-width:900px){.pro-grid{grid-template-columns:1fr;gap:40px}}
+
+/* preguntas */
+.faq-grid{display:grid;grid-template-columns:.8fr 1.2fr;gap:64px}
+.faq details{border-bottom:1px solid var(--line)}
+.faq summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;gap:20px;padding:22px 0;font-size:19px;font-weight:700;letter-spacing:-.01em}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary:after{content:"";flex:none;width:28px;height:28px;border-radius:50%;background:var(--hueso) url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'><path d='M12 6v12M6 12h12' stroke='%230B0D0C' stroke-width='2' stroke-linecap='round'/></svg>") center/14px no-repeat;transition:transform .25s ease}
+.faq details[open] summary:after{transform:rotate(45deg)}
+.faq details p{padding:0 40px 22px 0;color:var(--muted)}
+@media (max-width:900px){.faq-grid{grid-template-columns:1fr;gap:20px}}
+
+/* cierre */
+.final{padding-top:0}
+.final .box{background:var(--lima);border-radius:36px;padding:clamp(36px,6vw,80px);display:grid;grid-template-columns:1fr auto;gap:40px;align-items:center;color:var(--noche);position:relative;overflow:hidden}
+.final .box:after{content:"";position:absolute;right:-60px;bottom:-90px;width:380px;height:240px;background:url(marca/simbolo.svg) center/contain no-repeat;opacity:.12}
+.final h2{font-size:clamp(30px,4.4vw,54px)}
+.final .acts{display:flex;flex-direction:column;gap:12px;position:relative;z-index:1}
+.final .small{margin-top:14px;font-weight:600;font-size:15px}
+@media (max-width:800px){.final .box{grid-template-columns:1fr}.final .acts{flex-direction:row;flex-wrap:wrap}}
+
+/* ciudades y pie */
+.cities{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-top:18px}
+.city{border:1px solid var(--line);border-radius:16px;padding:16px 18px;display:flex;justify-content:space-between;align-items:center;font-weight:700;gap:8px}
+.city span{font-size:13px;font-weight:600;color:var(--muted)}
+.city .on{color:var(--hoja)}
+@media (max-width:700px){.cities{grid-template-columns:1fr 1fr}}
+footer{background:var(--ink);color:#fff;padding-block:64px 36px}
+.fcols{display:grid;grid-template-columns:1.4fr repeat(4,1fr);gap:30px}
+footer h4{margin:0 0 14px;font-size:14px;color:#8E948F;font-weight:600}
+footer ul{list-style:none;margin:0;padding:0;display:grid;gap:10px;font-size:15px}
+footer ul a{text-decoration:none;opacity:.85}footer ul a:hover{opacity:1}
+footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
+.legal{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;margin-top:48px;padding-top:22px;border-top:1px solid #222623;font-size:13px;color:#7E847F}
+@media (max-width:900px){.fcols{grid-template-columns:1fr 1fr}}
+
+/* aparición suave */
+.rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
+.rv.in{opacity:1;transform:none}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
 </style>
-<style>body{margin:0}</style>
 </head>
 <body>
 
+<div class="testbar">Prueba en Caracas: sin comisión durante el lanzamiento. <a href="app/#/pedir">Pide tu arreglo</a></div>
 
-<div class="testbar">Estamos en prueba en Caracas: 50 cupos, sin comisión. <a href="app/#/pedir" style="color:inherit">Pide tu arreglo aquí</a>.</div>
 <nav class="nav" aria-label="Principal">
   <div class="wrap">
-    <a class="mark" href="#"><i>✓✓</i>vistobueno</a>
-    <ul><li><a href="#servicios">Servicios</a></li><li><a href="#doble-check">Doble Check</a></li><li><a href="trabaja.html">Hazte profesional</a></li><li><a href="#ayuda">Ayuda</a></li></ul>
-    <div class="right"><a class="link" href="app/#/admin">Entrar</a><a class="btn btn-light" href="app/#/pedir">Pide un servicio</a></div>
+    <a class="mark" href="#top" aria-label="VistoBueno, inicio"><i></i>vistobueno</a>
+    <ul>
+      <li><a href="#como">Cómo funciona</a></li>
+      <li><a href="#servicios">Servicios</a></li>
+      <li><a href="#garantia">Garantía</a></li>
+      <li><a href="#profesionales">Para profesionales</a></li>
+      <li><a href="#ayuda">Preguntas</a></li>
+    </ul>
+    <div class="right"><a class="link" href="app/#/admin">Entrar</a><a class="btn btn-lima" href="app/#/pedir">Pide un arreglo</a></div>
   </div>
 </nav>
 
 <header class="hero" id="top">
   <div class="wrap hero-grid">
     <div>
+      <span class="eyebrow">Caracas · Profesionales verificados</span>
       <h1>Arréglalo hoy.<br><span>Paga cuando lo veas listo.</span></h1>
-      <p class="sub">Técnicos con trabajos verificados en tu zona. Tu pago queda apartado hasta que das el visto bueno al trabajo terminado.</p>
-      <form class="search" id="search" role="search">
-        <label for="q">¿Qué necesitas?<input id="q" placeholder="Ej.: el aire no enfría" autocomplete="off"></label>
-        <label for="zona">¿Dónde?<select id="zona"><option>Caracas</option><option disabled>Valencia · pronto</option><option disabled>Maracaibo · pronto</option></select></label>
-        <button class="btn" type="submit">Buscar técnicos</button>
-      </form>
-      <p class="searchmsg" id="smsg" hidden>Versión de prueba: la búsqueda todavía no está activa.</p>
-      <div class="chips" aria-label="Categorías">
-        <a class="chip" href="#servicios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 3v6a5 5 0 0 0 10 0V3M12 14v7"/></svg>Plomería</a>
-        <a class="chip" href="#servicios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg>Electricidad</a>
-        <a class="chip" href="#servicios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="8" rx="2"/><path d="M7 17l-1 3M12 17v3M17 17l1 3"/></svg>Aire acondicionado</a>
-        <a class="chip" href="#servicios"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="3" width="14" height="6" rx="1.5"/><path d="M18 6h2v5h-8v3M12 14v7"/></svg>Pintura</a>
-        <span class="chip soon">Línea blanca · pronto</span>
-        <span class="chip soon">Limpieza · pronto</span>
-        <span class="chip soon">Mudanzas · pronto</span>
+      <p class="lead">El profesional te da un precio justo antes de ir. Tu dinero queda apartado y solo le llega cuando ves el trabajo terminado y das tu visto bueno.</p>
+      <div class="doors">
+        <div class="door">
+          <small>Necesito un arreglo</small>
+          <b>Tu casa funcionando, sin adelantarle nada a nadie</b>
+          <form id="search" role="search">
+            <label for="q" class="sr">¿Qué se dañó?</label>
+            <input id="q" placeholder="Ej.: el aire no enfría" autocomplete="off">
+            <button class="btn btn-lima" type="submit">Pedir</button>
+          </form>
+        </div>
+        <a class="door pro" href="trabaja.html">
+          <small>Soy profesional</small>
+          <b>Cobra el mismo día que terminas</b>
+          <p>El dinero del cliente ya está apartado antes de que salgas de tu casa.</p>
+          <span class="go">Quiero trabajos <span class="ar">→</span></span>
+        </a>
       </div>
-      <div class="truststrip"><span>Cédula y referencias verificadas</span><span>Pago apartado con Doble Check</span><span>Reclamos resueltos en 48 horas</span></div>
     </div>
-    <div class="heroart"><img src="img/hero.jpg" alt="Técnico revisando un aire acondicionado"><div class="device" aria-label="Ejemplo de un trabajo en VistoBueno">
-      <div class="top"><span>4:12 p. m.</span><span>vistobueno</span></div>
-      <div class="dc" id="dc">
-        <div class="dc-h"><b>Aire acondicionado · cuarto</b><span class="tagx">Ejemplo</span></div>
-        <div class="pro"><div class="av">JR</div><div>Jhonny R.<small>Técnico de aires · 23 trabajos pagados · 4,9 ★</small></div></div>
-        <div class="shots"><div class="shot a"><em>Antes</em></div><div class="shot b"><em>Después</em></div></div>
-        <div class="hold"><span>Tu pago<span class="st" id="st">Apartado con Doble Check</span></span><b>45,00 $</b></div>
-        <button class="btn vb" id="vb" type="button"><span class="tk">✓✓</span>Dar el visto bueno</button>
-        <p class="donemsg">✓✓ Listo. Jhonny cobra hoy.</p>
+    <div class="hero-art" aria-hidden="true">
+      <div class="hero-photo"><img src="img/hero.jpg" alt="" fetchpriority="high"></div>
+      <div class="phone" id="heroPhone">
+        <div class="ph-top"><span class="mini"></span><span>4:12 p. m.</span></div>
+        <div class="job"><b>Aire acondicionado · cuarto</b><span class="tag">Ejemplo</span></div>
+        <div class="who"><img src="img/pro.jpg" alt=""><div><b>Jhonny R. · verificado</b>23 trabajos pagados · 4,9 ★</div></div>
+        <div class="state" id="hpState"><div><small id="hpLabel">Tu pago</small><b id="hpText">Apartado hasta tu visto bueno</b></div><span class="amt">45 $</span></div>
+        <button class="ph-btn" id="hpBtn" type="button" tabindex="-1">Dar el visto bueno</button>
+        <div class="steps-dots"><i></i><i></i><i></i></div>
       </div>
-    </div></div>
+    </div>
   </div>
 </header>
 
-<section style="padding-block:56px" id="video"><div class="wrap" style="display:flex;flex-direction:column;align-items:center;gap:18px;text-align:center">
-    <h2 style="font-size:clamp(26px,4vw,38px)">Así funciona, en un minuto</h2>
-    <video src="video/explicativo.mp4?v=16" poster="video/explicativo.jpg?v=16" autoplay muted loop playsinline controls preload="metadata" style="width:100%;max-width:380px;border-radius:24px;box-shadow:0 30px 60px -30px rgba(0,0,0,.5)"></video>
-  </div></section>
-<section>
+<div class="trust">
   <div class="wrap">
-    <div class="head"><h2>Así se arregla con VistoBueno</h2><p class="muted">El técnico sabe que el pago está. Tú sabes que no se mueve hasta que ves el trabajo listo.</p></div>
-    <ol class="steps">
-      <li><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><h3>Elige al técnico</h3><p class="muted">Por sus trabajos pagados, sus fotos y lo que dicen las familias que lo contrataron.</p></li>
-      <li><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div><h3>Acepta su propuesta</h3><p class="muted">El técnico te manda su precio y día. Si das el visto bueno para empezar, pagas y tu pago espera en VistoBueno.</p></li>
-      <li><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="6" width="18" height="14" rx="2"/><circle cx="12" cy="13" r="3.5"/><path d="M8 6l1.5-2h5L16 6"/></svg></div><h3>Mira el trabajo en fotos</h3><p class="muted">Antes y después, con fecha y hora, en tu teléfono.</p></li>
-      <li><div class="ic"><svg viewBox="0 0 24 24" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 13 4 4 8-9M10 15l2 2 10-11"/></svg></div><h3>Da el visto bueno</h3><p class="muted">Recién ahí se le paga al técnico, y los dos se dejan reseña.</p></li>
-    </ol>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M4 12h10M4 17h7"/></svg>Precio justo, antes de que vaya</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>Sabes quién entra a tu casa</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>Tu dinero quieto hasta tu visto bueno</div>
+    <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Si no se hace, te devolvemos todo</div>
   </div>
-</section>
+</div>
 
-<section id="servicios" style="padding-top:0">
-  <div class="wrap">
-    <div class="head"><h2>Para todo lo que se daña en casa</h2><p class="muted">Empezamos en Caracas con los arreglos que más se piden. Más servicios y ciudades, muy pronto.</p></div>
-    <div class="services">
-      <a class="svc" href="app/#/pedir"><img src="img/plomeria.jpg" alt="" loading="lazy"><h3>Plomería</h3><p>Filtraciones, bombas de agua, baños y tuberías.</p><span>Ver técnicos</span></a>
-      <a class="svc" href="app/#/pedir"><img src="img/electricidad.jpg" alt="" loading="lazy"><h3>Electricidad</h3><p>Tomas, breakers, lámparas y cableado.</p><span>Ver técnicos</span></a>
-      <a class="svc" href="app/#/pedir"><img src="img/aire.jpg" alt="" loading="lazy"><h3>Aire acondicionado</h3><p>Mantenimiento, carga de gas e instalación.</p><span>Ver técnicos</span></a>
-      <a class="svc" href="app/#/pedir"><img src="img/pintura.jpg" alt="" loading="lazy"><h3>Pintura</h3><p>Cuartos, fachadas y retoques después de una reparación.</p><span>Ver técnicos</span></a>
-    </div>
-  </div>
-</section>
-
-<section class="dcheck" id="doble-check">
-  <div class="wrap dcheck-grid">
-    <div>
-      <span class="seal"><i>✓✓</i>Doble Check</span>
-      <h2>Tu dinero espera tu visto bueno</h2>
-      <p class="sub">Doble Check es la protección que viene en cada trabajo pagado por VistoBueno. Nadie adelanta la mitad y nadie se queda sin cobrar.</p>
-      <p class="fine">Sin costo durante el lanzamiento.</p>
-      <img class="dcimg" src="img/cliente.jpg" alt="Clienta revisando el trabajo terminado en su teléfono" loading="lazy">
-    </div>
-    <div class="promises">
-      <div><b>Pago apartado</b><p>Tu dinero no le llega al técnico hasta que das el visto bueno.</p></div>
-      <div><b>Si no se hace, te la devolvemos</b><p>Completa, porque nunca salió de la cuenta apartada.</p></div>
-      <div><b>Reclamo en 48 horas</b><p>Si algo quedó mal, revisamos las fotos de los dos y una persona decide.</p></div>
-      <div><b>El técnico cobra el mismo día</b><p>Con tu visto bueno, o solo a las 72 horas si no respondes.</p></div>
-    </div>
-  </div>
-</section>
-
-<section>
-  <div class="wrap rep-grid">
-    <div>
-      <span class="eyebrow">Reputación verificada</span>
-      <h2 style="margin-top:14px">Cada reseña viene de un trabajo pagado</h2>
-      <ul class="list">
-        <li><div><b>Nadie puede inventarse una reseña.</b> <span class="muted">Solo opina quien pagó el trabajo por VistoBueno, y queda pegada a sus fotos.</span></div></li>
-        <li><div><b>Sabes quién entra a tu casa.</b> <span class="muted">Nombre, cara, cédula verificada y cada trabajo que hizo.</span></div></li>
-        <li><div><b>Las reseñas van en los dos sentidos.</b> <span class="muted">El técnico también valora al cliente, así todos cuidan su historial.</span></div></li>
+<section class="video" id="video">
+  <div class="wrap video-grid">
+    <div class="rv">
+      <span class="eyebrow">En un minuto</span>
+      <h2 style="margin-top:16px">Mira cómo se arregla sin que nadie se lleve tu dinero</h2>
+      <ul>
+        <li><b>1</b><span>Ves el precio antes de aceptar.</span></li>
+        <li><b>2</b><span>Tu dinero espera apartado: nadie lo toca.</span></li>
+        <li><b>3</b><span>Ves el trabajo listo y recién ahí se le paga.</span></li>
       </ul>
     </div>
-    <div class="profile" aria-label="Ejemplo de perfil de técnico">
-      <div class="dc-h"><div class="pro"><div class="av">MG</div><div><b>Maribel G.</b><small>Pintura y remodelaciones · Chacao</small></div></div><span class="tagx">Ejemplo</span></div>
-      <div class="stats"><div><b>41</b><small>trabajos pagados</small></div><div><b>4,9</b><small>de 5 ★</small></div><div><b>95%</b><small>llega a la hora</small></div></div>
-      <div class="rv">“Pintó la sala en dos días, me mandó las fotos y le di el visto bueno desde la oficina.”<span class="ok">✓✓ Trabajo pagado y verificado · pintura · 180 $</span></div>
-    </div>
+    <video class="rv" src="video/explicativo.mp4?v=16" poster="video/explicativo.jpg?v=16" autoplay muted loop playsinline controls preload="metadata"></video>
   </div>
 </section>
 
-<section class="earn" id="profesionales">
-  <div class="wrap earn-grid">
-    <div>
-      <span class="eyebrow">Para profesionales</span>
-      <h2 style="margin-top:14px">Gana con tu oficio. Cobra el mismo día.</h2>
-      <p class="muted" style="margin-top:16px;font-size:18px;max-width:46ch">Trabajos en tu zona con el pago apartado antes de que salgas. Tú pones tu precio y no pagas comisión.</p>
-      <div class="perks">
-        <div><b>Tú pones tu precio</b><p>Y lo cobras completo, sin comisión.</p></div>
-        <div><b>Materiales al empezar</b><p>Nunca más de tu bolsillo.</p></div>
-        <div><b>Tu historial trabaja por ti</b><p>Cada trabajo suma una reseña verificada.</p></div>
-        <div><b>Tus fotos te defienden</b><p>En un reclamo, se decide con pruebas.</p></div>
+<section class="flow" id="como">
+  <div class="wrap">
+    <div class="head rv">
+      <span class="eyebrow">Así viaja tu dinero</span>
+      <h2 style="margin-top:16px">Tu dinero no se mueve hasta que <span class="mk">tú lo digas</span></h2>
+    </div>
+    <div class="flow-grid">
+      <div class="flow-steps">
+        <div class="fstep on" data-s="0"><span class="n">1</span><h3>Cuentas qué se dañó</h3><p>Una foto y tu zona. Profesionales verificados cerca de ti lo ven.</p></div>
+        <div class="fstep" data-s="1"><span class="n">2</span><h3>Sabes el precio justo antes de que vaya</h3><p>El profesional pone su precio y su día. Ese es el precio que pagas: no cambia cuando llega a tu puerta.</p></div>
+        <div class="fstep" data-s="2"><span class="n">3</span><h3>Apartas el pago y nadie lo toca</h3><p>Pagas por Pago Móvil y el dinero queda apartado. El profesional sabe que está ahí; tú sabes que no se mueve.</p></div>
+        <div class="fstep" data-s="3"><span class="n">4</span><h3>Abres sabiendo quién es</h3><p>Antes de que llegue ves su nombre y su foto. Al llegar te dice tu código de 4 números. Si no lo sabe, no le abras.</p></div>
+        <div class="fstep" data-s="4"><span class="n">5</span><h3>Ves el trabajo terminado</h3><p>Te manda las fotos de antes y después. Si algo quedó mal, avisas y vuelve sin costo.</p></div>
+        <div class="fstep" data-s="5"><span class="n">6</span><h3>Das tu visto bueno y se le paga</h3><p>Recién ahí le llega su dinero. Tú quedas con tu casa funcionando; él, con una reseña real.</p></div>
       </div>
-      <a class="btn btn-dark" href="trabaja.html" style="margin-top:32px">Hazte profesional</a>
-    </div>
-    <div class="payout" aria-label="Ejemplo de cobro">
-      <span class="tagx" style="width:fit-content">Ejemplo de un trabajo</span>
-      <div class="row"><span>Pintura de un cuarto</span><b>120,00 $</b></div>
-      <div class="row"><span>Materiales, al empezar</span><b>35,00 $</b></div>
-      <div class="row"><span>Comisión VistoBueno</span><b>0,00 $</b></div>
-      <span class="muted" style="font-size:14px">Te llega el mismo día del visto bueno</span>
-      <span class="total">120,00 $</span>
+      <div class="flow-sticky" aria-hidden="true">
+        <div class="dev"><div class="dev-in">
+          <div class="scr on" data-s="0">
+            <div class="bar"><i></i>Pedir arreglo<span>Caracas</span></div>
+            <div class="card"><small>¿Qué se dañó?</small><b>El aire del cuarto no enfría</b></div>
+            <div class="ph-photo"><img src="img/aire.jpg" alt=""><em>📷 Tu foto</em></div>
+            <div class="card"><small>Zona</small><b>Los Palos Grandes</b></div>
+            <div class="vb-big" style="background:var(--ink);color:#fff">Pedir propuestas</div>
+          </div>
+          <div class="scr" data-s="1">
+            <div class="bar"><i></i>Propuesta<span>hace 12 min</span></div>
+            <div class="card"><div class="who" style="margin:0"><img src="img/pro.jpg" alt=""><div><b>Jhonny R.</b>Técnico de aires · 4,9 ★</div></div></div>
+            <div class="card"><small>Precio justo</small><div class="big">45 $</div><small style="margin-top:6px">Mantenimiento y carga</small></div>
+            <div class="row2"><div class="card"><small>Día</small><b>Jueves</b></div><div class="card"><small>Hora</small><b>9:00 a. m.</b></div></div>
+            <div class="vb-big">Aceptar propuesta</div>
+          </div>
+          <div class="scr" data-s="2">
+            <div class="bar"><i></i>Tu pago<span>Pago Móvil</span></div>
+            <div class="lock"><svg width="38" height="38" viewBox="0 0 24 24" fill="none" stroke="#C9E05A" stroke-width="2" stroke-linecap="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></div>
+            <div class="card" style="text-align:center"><small>Apartado</small><div class="big">45 $</div><small style="margin-top:6px">Nadie lo toca hasta tu visto bueno</small></div>
+            <div class="card"><span class="pill-ok">✓ Pago confirmado</span><small style="margin-top:8px">Jhonny ya sabe que el pago está.</small></div>
+          </div>
+          <div class="scr" data-s="3">
+            <div class="bar"><i></i>Llega hoy<span>8:52 a. m.</span></div>
+            <div class="card"><div class="who" style="margin:0"><img src="img/pro.jpg" alt=""><div><b>Jhonny R. va en camino</b>Identidad y residencia verificadas</div></div></div>
+            <div class="card"><small>Tu código de puerta</small></div>
+            <div class="code"><b>4</b><b>8</b><b>2</b><b>1</b></div>
+            <div class="card" style="background:var(--ink);color:#fff"><b>Si no sabe tu código, no le abras.</b></div>
+          </div>
+          <div class="scr" data-s="4">
+            <div class="bar"><i></i>Trabajo terminado<span>11:40 a. m.</span></div>
+            <div class="row2"><div class="ph-photo"><img src="img/aire.jpg" alt="" style="filter:grayscale(.6) brightness(.85)"><em>Antes</em></div><div class="ph-photo"><img src="img/aire.jpg" alt="" style="filter:saturate(1.2) brightness(1.08)"><em>Después</em></div></div>
+            <div class="card"><b>“Listo, ya enfría a 22°”</b><small style="margin-top:4px">Jhonny R. · 4 fotos</small></div>
+            <div class="vb-big">Dar el visto bueno</div>
+          </div>
+          <div class="scr" data-s="5">
+            <div class="bar"><i></i>Visto bueno<span>11:43 a. m.</span></div>
+            <div class="paid">
+              <div class="ring"><img src="marca/simbolo.svg" alt="" style="width:66%"></div>
+              <div class="big" style="font-size:24px;font-weight:800;letter-spacing:-.03em">Pagado a Jhonny</div>
+              <small style="color:var(--muted)">45 $ liberados con tu visto bueno</small>
+            </div>
+            <div class="card" style="margin-top:auto"><small>Tu reseña</small><b>★★★★★ Puntual y limpio</b></div>
+          </div>
+        </div></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section>
+<section class="serv" id="servicios" style="padding-top:clamp(40px,6vw,80px)">
   <div class="wrap">
-    <div class="head"><h2>Ciudades</h2><p class="muted">Abrimos ciudad por ciudad, con técnicos verificados en cada zona.</p></div>
-    <div class="cities">
-      <div class="city"><b>Caracas</b><span class="on">● Disponible</span></div>
-      <div class="city"><b>Valencia</b><span class="off">Muy pronto</span></div>
-      <div class="city"><b>Maracaibo</b><span class="off">Muy pronto</span></div>
-      <div class="city"><b>Barquisimeto</b><span class="off">Muy pronto</span></div>
+    <div class="head rv">
+      <div><span class="eyebrow">Servicios</span><h2 style="margin-top:16px">Lo que se daña en casa, en manos de alguien verificado</h2></div>
+      <p class="lead" style="max-width:38ch;margin:0">Te mostramos el valor normal del mercado para que sepas qué es un precio justo.</p>
+    </div>
+    <div class="serv-grid">
+      <a class="sv rv" href="app/#/pedir"><div class="im"><img src="img/aire.jpg" alt="Técnico revisando un aire acondicionado" loading="lazy"></div><div class="tx"><h3>Aire acondicionado</h3><span class="ref">Mantenimiento 20–40 $ · carga de gas 60–80 $</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
+      <a class="sv rv" href="app/#/pedir"><div class="im"><img src="img/plomeria.jpg" alt="Plomero reparando una tubería" loading="lazy"></div><div class="tx"><h3>Plomería</h3><span class="ref">Grifería 20–30 $ · fuga 100–150 $</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
+      <a class="sv rv" href="app/#/pedir"><div class="im"><img src="img/electricidad.jpg" alt="Electricista revisando un tablero" loading="lazy"></div><div class="tx"><h3>Electricidad</h3><span class="ref">Breaker que se dispara 15–20 $ · revisión de tablero ~35 $</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
+      <a class="sv rv" href="app/#/pedir"><div class="im"><img src="img/pintura.jpg" alt="Pintor pintando una pared" loading="lazy"></div><div class="tx"><h3>Pintura</h3><span class="ref">20–25 $ por habitación, materiales aparte</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
+      <a class="sv ic rv" href="app/#/pedir"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="2.5" width="16" height="19" rx="2.5"/><circle cx="12" cy="13.5" r="4.5"/><path d="M7.5 6h.01M10.5 6h3"/></svg></div><div class="tx"><h3>Lavadoras</h3><span class="ref">Visita 10 $ · reparación general ~70 $, piezas aparte</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
+      <a class="sv ic rv" href="app/#/pedir"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="3"/><path d="M10 9v2M14 9v2M9 15.5h6"/></svg></div><div class="tx"><h3>Tomacorrientes e interruptores</h3><span class="ref">8–12 $ por punto, materiales aparte</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
+    </div>
+    <div class="soon rv"><span>Muy pronto: cuidado de personas</span><span>Limpieza</span><span>Mudanzas</span><span>Línea blanca</span></div>
+  </div>
+</section>
+
+<section class="price" id="precio">
+  <div class="wrap price-grid">
+    <div class="rv">
+      <span class="eyebrow">Precio justo</span>
+      <h2 style="margin-top:16px">El precio que aceptas es el que pagas</h2>
+      <p class="lead">Se acabó el “esto es más complicado de lo que pensaba” cuando ya está dentro de tu casa.</p>
+      <ul class="checks">
+        <li><span><b>Lo pone el profesional, antes de ir.</b> Con su precio y su día, para que decidas con calma.</span></li>
+        <li><span><b>Sabes si es justo.</b> Te mostramos el valor normal del mercado para cada arreglo.</span></li>
+        <li><span><b>Apartas ese monto y nada más.</b> Es lo que le llega cuando das tu visto bueno.</span></li>
+      </ul>
+    </div>
+    <div class="vs rv">
+      <div class="card bad"><small>Como siempre ha sido</small>
+        <div class="lines"><span>Por teléfono</span><s>30 $</s></div>
+        <div class="lines"><span>En tu puerta</span><span class="up">80 $</span></div>
+        <p class="q">Y al llegar te dice: «esto es más complicado, jefe…»</p>
+      </div>
+      <div class="card good"><small>Con VistoBueno</small>
+        <div class="trio"><div><small>Aceptas</small><b>45 $</b></div><div><small>Apartas</small><b>45 $</b></div><div><small>Pagas</small><b>45 $</b></div></div>
+      </div>
     </div>
   </div>
 </section>
 
-<section style="padding-top:0">
+<section class="safe" id="seguridad">
   <div class="wrap">
-    <div class="app">
-      <div><h2 style="font-size:clamp(26px,3.6vw,38px)">VistoBueno en tu teléfono</h2><p>Pide, sigue el trabajo y da el visto bueno desde donde estés.</p></div>
-      <div class="stores"><span class="store">Muy pronto en<b>App Store</b></span><span class="store">Muy pronto en<b>Google Play</b></span></div>
+    <div class="rv" style="max-width:800px">
+      <span class="eyebrow">Seguridad</span>
+      <h2 style="margin-top:16px">Sabes quién entra a tu casa antes de abrir la puerta</h2>
+      <p class="lead">Cada profesional pasa por 6 controles antes de que te lo mandemos.</p>
+    </div>
+    <div class="safe-grid">
+      <div class="ctrls">
+        <div class="ctrl rv"><span class="ix">01</span><b>Identidad</b><p>Revisamos su cédula y una foto suya sosteniéndola.</p></div>
+        <div class="ctrl rv"><span class="ix">02</span><b>Teléfono y RIF</b><p>Confirmamos que su número y su RIF son suyos.</p></div>
+        <div class="ctrl rv"><span class="ix">03</span><b>Residencia</b><p>Sabemos dónde vive, con un comprobante a su nombre.</p></div>
+        <div class="ctrl rv"><span class="ix">04</span><b>Referencias</b><p>Llamamos a dos clientes que ya trabajaron con él.</p></div>
+        <div class="ctrl rv"><span class="ix">05</span><b>Entrevista y prueba de oficio</b><p>Hablamos con él y comprobamos que sabe hacer el trabajo.</p></div>
+        <div class="ctrl rv"><span class="ix">06</span><b>Antecedentes penales</b><p>Tiene 30 días para traer el certificado; cuando lo trae, lo ves en su perfil.</p></div>
+        <div class="ctrl door-code rv"><div class="dg"><i>4</i><i>8</i><i>2</i><i>1</i></div><div><b>Y en la puerta, tu código</b><p>Solo tú lo ves en tu seguimiento. Si quien llega no lo sabe, no le abras y no se le paga nada.</p></div></div>
+      </div>
+      <div class="profile rv">
+        <div class="card">
+          <div class="pf-head"><img src="img/cliente.jpg" alt="" loading="lazy"><div><b>Maribel G.</b><small>Pintura · Chacao · ejemplo de perfil</small></div></div>
+          <div class="stats"><div><b>41</b><small>trabajos pagados</small></div><div><b>4,9 ★</b><small>de 5</small></div><div><b>95 %</b><small>llega a la hora</small></div></div>
+          <div class="badges"><span>✓ Identidad</span><span>✓ Residencia</span><span>✓ Referencias</span><span>✓ Prueba de oficio</span></div>
+          <div class="rev">“Pintó la sala en dos días, me mandó las fotos y le di el visto bueno desde la oficina.”<small>Reseña de un trabajo pagado por VistoBueno</small></div>
+        </div>
+      </div>
     </div>
   </div>
 </section>
 
-<footer id="ayuda">
+<section class="guar" id="garantia">
+  <div class="wrap guar-grid">
+    <div class="seal rv" aria-hidden="true">
+      <svg class="txt" viewBox="0 0 250 250"><defs><path id="cp" d="M125 125 m-108 0 a108 108 0 1 1 216 0 a108 108 0 1 1 -216 0"/></defs><text font-size="16" font-weight="800" textLength="672" lengthAdjust="spacing" fill="#C9E05A" font-family="Inter,sans-serif"><textPath href="#cp">GARANTÍA VISTOBUENO · TE DEVOLVEMOS TODO ·</textPath></text></svg>
+      <div class="core"><img src="marca/simbolo.svg" alt=""></div>
+    </div>
+    <div class="rv">
+      <span class="eyebrow" style="color:var(--lima)">Garantía</span>
+      <h2 style="margin-top:16px">Si no se hace, <span>te devolvemos todo</span></h2>
+      <p class="lead">Tu dinero no sale de la cuenta apartada hasta tu visto bueno. Si algo quedó mal, el profesional vuelve sin costo; si no se resuelve, te devolvemos lo apartado.</p>
+      <div class="g3">
+        <div><b>Reclamo resuelto en 48&nbsp;h</b><span>Sin perseguir a nadie ni rogar por teléfono.</span></div>
+        <div><b>Tu dinero de vuelta en 24&nbsp;h</b><span>Completo, si el trabajo no se pudo resolver.</span></div>
+        <div><b>Sin comisión</b><span>Durante el lanzamiento pagas solo el precio del profesional.</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="away" id="afuera">
+  <div class="wrap away-grid">
+    <div class="away-art rv">
+      <div class="pic"><img src="img/cliente.jpg" alt="Mujer revisando su teléfono" loading="lazy"></div>
+      <div class="notif t"><i></i><div><b>Jhonny llegó a casa de tu mamá</b><p>Dijo el código 4821</p></div></div>
+      <div class="notif"><i></i><div><b>Trabajo terminado</b><p>Mira las fotos y da tu visto bueno</p></div></div>
+    </div>
+    <div class="rv">
+      <span class="eyebrow">¿Vives afuera?</span>
+      <h2 style="margin-top:16px">La casa de tu mamá, arreglada aunque estés lejos</h2>
+      <p class="lead">Pides desde tu teléfono, ves quién va, te avisa cuando llega y ves las fotos del trabajo terminado. Das tu visto bueno desde donde estés.</p>
+      <ul class="checks">
+        <li><span>Tu mamá no tiene que regatear ni abrirle a un desconocido.</span></li>
+        <li><span>Tú sigues cada paso desde tu teléfono.</span></li>
+        <li><span>El pago es por Pago Móvil y queda apartado igual.</span></li>
+      </ul>
+      <p class="soon-note"><b>Muy pronto</b>Cuidadoras verificadas para acompañar a tu mamá.</p>
+      <div style="margin-top:30px"><a class="btn btn-ink" href="app/#/pedir">Pedir un arreglo para su casa <span class="ar">→</span></a></div>
+    </div>
+  </div>
+</section>
+
+<section class="pro" id="profesionales">
+  <div class="wrap pro-grid">
+    <div class="rv">
+      <span class="eyebrow">Para profesionales</span>
+      <h2 style="margin-top:16px">Trabaja con el dinero ya apartado</h2>
+      <p class="lead">Se acabó el “te pago la semana que viene”. Antes de que salgas de tu casa, el pago del cliente ya está guardado.</p>
+      <ul class="checks">
+        <li><span><b>Cobras el mismo día.</b> Con el visto bueno del cliente, o solo a las 72 horas si no responde.</span></li>
+        <li><span><b>Tu precio no se regatea.</b> El cliente lo acepta antes de que vayas.</span></li>
+        <li><span><b>Materiales al empezar.</b> No pones dinero de tu bolsillo.</span></li>
+        <li><span><b>Tu trabajo habla por ti.</b> Reseñas reales que te consiguen el próximo cliente.</span></li>
+      </ul>
+      <div class="acts"><a class="btn btn-lima" href="trabaja.html">Quiero trabajos <span class="ar">→</span></a><a class="btn btn-ghost" href="profesionales.html#fundadores">Cupo Fundador</a></div>
+    </div>
+    <div class="pay rv">
+      <small style="color:var(--muted);font-weight:600">Ejemplo de un trabajo</small>
+      <div class="ln"><span>Instalación de aire</span><b>90,00 $</b></div>
+      <div class="ln"><span>Materiales, al empezar</span><b>30,00 $</b></div>
+      <div class="ln"><span>Comisión VistoBueno</span><b>0,00 $</b></div>
+      <div class="tot"><span style="color:var(--muted);font-size:15px">Te llega por Pago Móvil<br>el día del visto bueno</span><b>120,00 $</b></div>
+    </div>
+  </div>
+</section>
+
+<section class="faq" id="ayuda">
+  <div class="wrap faq-grid">
+    <div class="rv"><span class="eyebrow">Preguntas</span><h2 style="margin-top:16px">Lo que todos preguntan antes del primer arreglo</h2></div>
+    <div class="rv">
+      <details><summary>¿Quién pone el precio?</summary><p>El profesional. VistoBueno solo le sugiere el valor normal del mercado. Tú lo ves en la propuesta y decides si lo aceptas.</p></details>
+      <details><summary>¿Cuándo se le paga al profesional?</summary><p>Cuando das el visto bueno final al ver las fotos del trabajo terminado. Si no respondes en 72 horas, se le paga. Si hay materiales, se le pasan al empezar.</p></details>
+      <details><summary>¿Y si el trabajo queda mal?</summary><p>Avisas antes de dar el visto bueno. El profesional vuelve sin costo; si no se resuelve, te devolvemos lo apartado en 24 horas.</p></details>
+      <details><summary>¿Cómo sé que es de confianza?</summary><p>Antes de mandarte a nadie verificamos su identidad, su residencia, su teléfono y su RIF, llamamos a dos de sus clientes y lo entrevistamos. En su perfil ves qué controles pasó y las reseñas de trabajos pagados.</p></details>
+      <details><summary>¿Y si llega otra persona?</summary><p>No le abras. El profesional asignado sabe tu código de puerta de 4 números, que solo ves tú. Si no lo sabe, escríbenos y no se le paga nada.</p></details>
+      <details><summary>¿Puedo pedir para la casa de un familiar?</summary><p>Sí. Pides con la dirección de su casa, sigues todo desde tu teléfono y das el visto bueno tú.</p></details>
+      <details><summary>¿Cuánto cuesta usar VistoBueno?</summary><p>Durante el lanzamiento no cobramos comisión: pagas solo el precio del profesional. Por ahora, trabajos de hasta 150 $.</p></details>
+      <details><summary>¿Cómo pago?</summary><p>Por Pago Móvil, después de aceptar la propuesta. Te mandamos los datos por WhatsApp.</p></details>
+      <details><summary>¿En qué ciudades están?</summary><p>Por ahora en Caracas. Valencia, Maracaibo y Barquisimeto vienen después.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="final">
+  <div class="wrap">
+    <div class="box rv">
+      <div>
+        <h2>Ese arreglo que vienes posponiendo, resuelto esta semana</h2>
+        <p class="small">Sin adelantar la mitad · Si no se hace, te devolvemos todo</p>
+      </div>
+      <div class="acts">
+        <a class="btn btn-ink" href="app/#/pedir">Pide tu arreglo <span class="ar">→</span></a>
+        <a class="btn btn-ghost" href="trabaja.html">Soy profesional</a>
+      </div>
+    </div>
+    <div class="rv" style="margin-top:72px">
+      <h3>Ciudades</h3>
+      <div class="cities">
+        <div class="city">Caracas<span class="on">● Disponible</span></div>
+        <div class="city">Valencia<span>Muy pronto</span></div>
+        <div class="city">Maracaibo<span>Muy pronto</span></div>
+        <div class="city">Barquisimeto<span>Muy pronto</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
   <div class="wrap">
     <div class="fcols">
-      <div><a class="mark" href="#"><i>✓✓</i>vistobueno</a><p class="muted" style="margin-top:14px;max-width:30ch">La forma segura de contratar y de trabajar en Venezuela.</p></div>
-      <div><h4>Clientes</h4><ul><li><a href="#servicios">Servicios</a></li><li><a href="#doble-check">Doble Check</a></li><li><a href="#top">Cómo funciona</a></li></ul></div>
+      <div><a class="mark" href="#top" aria-label="VistoBueno"><i></i>vistobueno</a><p class="about">Que en Venezuela contratar a alguien no dé miedo y que trabajar bien siempre se note.</p></div>
+      <div><h4>Clientes</h4><ul><li><a href="app/#/pedir">Pide un arreglo</a></li><li><a href="#como">Cómo funciona</a></li><li><a href="#garantia">Garantía</a></li><li><a href="contratar.html">Contrata sin adelantar</a></li></ul></div>
       <div><h4>Profesionales</h4><ul><li><a href="trabaja.html">Hazte profesional</a></li><li><a href="profesionales.html#fundadores">Cupo Fundador</a></li><li><a href="profesionales.html#requisitos">Requisitos</a></li></ul></div>
-      <div><h4>Empresa</h4><ul><li><a href="#">Nosotros</a></li><li><a href="#">Trabaja con nosotros</a></li><li><a href="#">Prensa</a></li></ul></div>
-      <div><h4>Ayuda</h4><ul><li><a href="#">Centro de ayuda</a></li><li><a href="#">Seguridad</a></li><li><a href="app/#/condiciones">Condiciones de la prueba</a></li></ul></div>
+      <div><h4>Seguridad</h4><ul><li><a href="#seguridad">Los 6 controles</a></li><li><a href="#precio">Precio justo</a></li><li><a href="#afuera">Desde afuera</a></li></ul></div>
+      <div><h4>Ayuda</h4><ul><li><a href="#ayuda">Preguntas</a></li><li><a href="app/#/condiciones">Condiciones de la prueba</a></li><li><a href="app/#/admin">Entrar</a></li></ul></div>
     </div>
-    <div class="legal"><span>© 2026 VistoBueno · Caracas, Venezuela</span><span>Versión de prueba de la web · fotos de referencia: Unsplash</span></div>
+    <div class="legal"><span>© 2026 VistoBueno · Caracas, Venezuela</span><span>Versión de prueba · fotos de referencia</span></div>
   </div>
 </footer>
 
 <script>
-const dc=document.getElementById('dc');
-document.getElementById('vb').addEventListener('click',()=>{dc.classList.add('done');document.getElementById('st').textContent='✓✓ Pagado al técnico';});
-document.getElementById('search').addEventListener('submit',e=>{e.preventDefault();location.href='app/#/pedir';});
+(()=>{
+  const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
+  document.querySelectorAll('.rv').forEach(el=>io.observe(el));
+  document.getElementById('search').addEventListener('submit',e=>{e.preventDefault();location.href='app/#/pedir'});
+  // teléfono del inicio: apartado → terminado → pagado
+  const S=[['Tu pago','Apartado hasta tu visto bueno','Dar el visto bueno',false],['Trabajo terminado','Mira las fotos y decide','Dar el visto bueno',false],['Visto bueno','Pagado a Jhonny ✓','✓ Visto bueno dado',true]];
+  const $=id=>document.getElementById(id),dots=document.querySelectorAll('#heroPhone .steps-dots i');let k=0;
+  const paint=()=>{const s=S[k];$('hpLabel').textContent=s[0];$('hpText').textContent=s[1];$('hpBtn').textContent=s[2];$('hpBtn').classList.toggle('ok',s[3]);$('hpState').style.background=s[3]?'#DCEB8E':'#F2F7DC';dots.forEach((d,i)=>d.classList.toggle('on',i<=k))};
+  paint();if(!reduce)setInterval(()=>{k=(k+1)%S.length;paint()},2400);
+  // así viaja tu dinero: el teléfono sigue el paso que estás leyendo
+  const steps=[...document.querySelectorAll('.fstep')],scr=[...document.querySelectorAll('.scr')];
+  const set=i=>{steps.forEach(s=>s.classList.toggle('on',+s.dataset.s===i));scr.forEach(s=>s.classList.toggle('on',+s.dataset.s===i))};
+  const mobile=matchMedia('(max-width:900px)').matches;
+  const so=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)set(+e.target.dataset.s)}),{rootMargin:mobile?'-66% 0px -24% 0px':'-45% 0px -45% 0px'});
+  steps.forEach(s=>so.observe(s));
+})();
 </script>
-
 </body>
 </html>
