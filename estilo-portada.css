@@ -1,0 +1,52 @@
+/* VistoBueno · estilo de la portada nueva (05/12/2026) aplicado a Contrata, Trabaja, Profesionales y la app.
+   Se carga DESPUÉS del estilo propio de cada página: unifica letra, colores, botones, menú y fondos. */
+:root:root:root{
+  --display:"Inter",-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --body:"Inter",-apple-system,"Helvetica Neue",Arial,sans-serif;
+  --ink:#0B0D0C; --muted:#5E635F; --line:#E3E2DC;
+  --night:#0B0D0C; --night-2:#171A18; --night-ink:#fff; --night-muted:#B9BEBA;
+  --green:#2E6B3F; --check:#C9E05A; --green-soft:#F2F7DC; --soft:#F7F6F2;
+  --noche:#0E3B24; --lima:#C9E05A; --hueso:#EEECE6;
+  --sh:0 30px 60px -28px rgba(14,30,20,.28),0 2px 6px rgba(14,30,20,.05);
+  color-scheme:light;
+}
+body{-webkit-font-smoothing:antialiased;-webkit-text-size-adjust:100%}
+h1,h2,h3{font-family:var(--display);font-weight:800;letter-spacing:-.035em;line-height:1.02}
+h3{letter-spacing:-.02em;line-height:1.2}
+
+/* Botones redondos como la portada */
+.btn{border-radius:999px;font-weight:700;transition:transform .18s ease,background .18s ease,box-shadow .18s ease}
+.btn:hover{transform:translateY(-1px)}
+.btn-green,.hero .btn,.destacado .btn.big{background:var(--lima);color:var(--noche)}
+.btn-green:hover{background:#D6EA6E;box-shadow:0 10px 30px -10px rgba(201,224,90,.7)}
+
+/* Menú oscuro, fijo y translúcido */
+.top,.nav{position:sticky;top:0;z-index:50;background:rgba(11,13,12,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);color:#fff;border-bottom:1px solid rgba(255,255,255,.07)}
+.top a.small,.toplink{color:#fff;opacity:.82;font-weight:600}
+.top a.small:hover,.toplink:hover{opacity:1}
+
+/* Hero oscuro con el brillo lima de la portada */
+.hero{background:var(--ink);position:relative;overflow:hidden}
+.hero::before{content:"";position:absolute;width:900px;height:900px;right:-260px;top:-320px;background:radial-gradient(circle,rgba(201,224,90,.20),rgba(201,224,90,0) 62%);pointer-events:none}
+.hero>*{position:relative}
+.hero h1 .turn,.hero h1 span{color:var(--lima)}
+
+/* Etiqueta tipo "punto + mayúsculas" */
+.pill{background:transparent;border:0;padding:0;color:var(--lima);font-weight:700;letter-spacing:.08em;display:inline-flex;align-items:center;gap:8px}
+.pill::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lima);box-shadow:0 0 0 4px rgba(201,224,90,.25)}
+.eyebrow{font-weight:700;letter-spacing:.08em;color:var(--green);display:inline-flex;align-items:center;gap:8px}
+.eyebrow::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--lima);box-shadow:0 0 0 4px rgba(201,224,90,.25)}
+
+/* Tarjetas con la misma sombra suave */
+.profile,.seal,.cupo div,.vs>div,.card-float,.card{border-radius:22px}
+.profile,.card-float{box-shadow:var(--sh)}
+.vs .new{background:var(--green-soft)}
+.why{background:var(--ink)}
+details summary::after{color:var(--green)}
+
+/* Ajustes de celular */
+.perks4{grid-template-columns:repeat(4,minmax(0,1fr))}
+@media (max-width:940px){.perks4{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){.perks4{grid-template-columns:1fr}}
+.top a.small{white-space:nowrap}
+@media (max-width:480px){.nav .wrap{gap:12px}.nav .mark::after,.top .mark::after{height:16px}.nav .mark i,.top .mark i{width:27px;height:27px}.nav .btn{padding:10px 14px;font-size:14px}.nav .right a.link{display:none}.top a.small{font-size:14px}}
