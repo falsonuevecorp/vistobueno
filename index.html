@@ -272,6 +272,8 @@ section{padding-block:clamp(72px,10vw,128px)}
 .pay .ln{display:flex;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line);font-size:16px}
 .pay .tot{display:flex;justify-content:space-between;align-items:baseline;margin-top:16px;gap:12px}
 .pay .tot b{font-size:44px;letter-spacing:-.04em;color:var(--hoja)}
+.pay .tot b{white-space:nowrap}
+@media (max-width:560px){.pay .tot{flex-direction:column;align-items:flex-start;gap:4px}.pay .tot span br{display:none}.pay .tot b{font-size:48px;line-height:1.05}}
 .pro .acts{display:flex;gap:12px;flex-wrap:wrap;margin-top:32px}
 @media (max-width:900px){.pro-grid{grid-template-columns:1fr;gap:40px}}
 
@@ -592,7 +594,7 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
       <div class="ln"><span>Instalación de aire</span><b>90,00 $</b></div>
       <div class="ln"><span>Materiales, al empezar</span><b>30,00 $</b></div>
       <div class="ln"><span>Comisión VistoBueno</span><b>0,00 $</b></div>
-      <div class="tot"><span style="color:var(--muted);font-size:15px">Te llega por Pago Móvil<br>el día del visto bueno</span><b>120,00 $</b></div>
+      <div class="tot"><span style="color:var(--muted);font-size:15px">Te llega por Pago Móvil <br>el día del visto bueno</span><b>90,00 $</b></div>
     </div>
   </div>
 </section>
