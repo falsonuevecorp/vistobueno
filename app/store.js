@@ -78,6 +78,11 @@ function aplicar(db, accion, a) {
       return vistaCliente(p);
     }
     /* ---------- técnico ---------- */
+    case 'mis_pedidos': {
+      const tn = id => (db.tecnicos.find(t => t.id === id) || {}).nombre || null;
+      return { pedidos: db.pedidos.slice().reverse().map(p => ({ token: p.token, servicio: p.servicio, estado: p.estado, creado: p.creado, precio: p.precio ?? null, materiales: p.materiales ?? 0, dia: p.dia || null, tecnico: tn(p.tecnico_id) })),
+        tecnico: (db.tecnicos[0] || {}).token || null };
+    }
     case 'tecnico_panel': {
       const t = T(a.ttoken); if (!t) err('Enlace de técnico no válido.');
       const conContacto = ['apartado', 'en_trabajo', 'terminado', 'reclamo', 'finalizado', 'pagado'];
@@ -204,7 +209,8 @@ class LocalStore {
   async verDocumento(ref) { return ref; }
   async adminEntrar() { return true; }
   async adminNivel() { return 'ok'; }
-  async cuenta() { return { email: 'demo@vistobueno', llave: true }; }
+  async cuenta() { let p = {}; try { p = JSON.parse(localStorage.getItem('vb-demo-perfil')) || {}; } catch (e) {} return { email: 'demo@vistobueno', llave: true, nombre: p.nombre || '', rol: p.rol || '' }; }
+  async perfil(datos) { try { localStorage.setItem('vb-demo-perfil', JSON.stringify(datos)); } catch (e) {} }
   async soporteLlave() { return false; }
   reiniciar() { try { localStorage.removeItem(this.key); } catch (e) {} this._mem = null; }
 }
@@ -280,7 +286,15 @@ class SupabaseStore {
     if (!u || u.is_anonymous) return null;
     let llave = false;
     try { const r = await this.sb.auth.passkey.list(); llave = !!(r.data && r.data.length); } catch (e) {}
-    return { email: u.email || '', llave };
+    const m = u.user_metadata || {};
+    return { email: u.email || '', llave, nombre: String(m.nombre || '').slice(0, 40), rol: m.rol === 'pro' ? 'pro' : m.rol === 'cliente' ? 'cliente' : '' };
+  }
+  /* Nombre y para qué viene (cliente o profesional): solo personaliza la app, no da permisos. */
+  async perfil({ nombre, rol }) {
+    nombre = String(nombre || '').trim().replace(/\s+/g, ' ').slice(0, 40);
+    if (nombre.length < 2) throw new Error('Escribe tu nombre.');
+    const { error } = await this.sb.auth.updateUser({ data: { nombre, rol: rol === 'pro' ? 'pro' : 'cliente' } });
+    if (error) throw new Error('No pudimos guardar tu nombre. Intenta de nuevo.');
   }
   async soporteLlave() {
     try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; }

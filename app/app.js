@@ -64,6 +64,8 @@ async function render() {
     if (['pedir', 'registro', 'p', 't', 'mis'].includes(ruta)) {
       const c = await store.cuenta();
       if (!c) { app.innerHTML = await vistaEntrar(ruta); enlazarEntrar(); return; }
+      CUENTA = c;
+      if (!c.nombre) { app.innerHTML = vistaBienvenida(ruta); enlazarBienvenida(); return; }
       if (!c.llave && !llaveOmitida() && await store.soporteLlave()) { app.innerHTML = vistaLlave(); enlazarLlave(); return; }
     }
     if (ruta === 'pedir') app.innerHTML = vistaPedir();
@@ -130,20 +132,120 @@ function enlazarLlave() {
   $('#lact').onclick = async e => { e.target.disabled = true; try { await store.activarLlave(); aviso('Listo: ya entras con ' + nombreLlave() + ' ✓', 'ok'); render(); } catch (er) { aviso(er.message); e.target.disabled = false; } };
   $('#lno').onclick = () => { try { localStorage.setItem('vb-llave-no', String(Date.now())); } catch (er) {} render(); };
 }
+/* ---------------- Bienvenida: nombre y para qué viene (05/12/2026) ---------------- */
+let CUENTA = null;
+const primerNombre = () => (CUENTA && CUENTA.nombre ? CUENTA.nombre.split(' ')[0] : '');
+function vistaBienvenida(ruta) {
+  const pre = ['registro', 't'].includes(ruta) ? 'pro' : ['pedir', 'p'].includes(ruta) ? 'cliente' : '';
+  return cabecera() + `<main class="wrap narrow"><div class="bienvenida"><span class="ok-grande">✓</span>
+    <h2>¡Listo, ya tienes tu cuenta!</h2><p class="muted">Dos preguntas y te llevamos a lo tuyo.</p></div>
+    <form id="fbien" class="form">
+      <label>¿Cómo te llamas?<input id="bnom" autocomplete="given-name" maxlength="40" placeholder="Tu nombre" required></label>
+      <p class="lbl">¿Qué vienes a hacer?</p>
+      <div class="opciones">
+        <label class="opcion"><input type="radio" name="rol" value="cliente" ${pre === 'cliente' ? 'checked' : ''}><span><b>🏠 Arreglar algo en mi casa</b><small>Recibes propuestas de profesionales verificados y tu dinero queda apartado hasta que ves el trabajo listo.</small></span></label>
+        <label class="opcion"><input type="radio" name="rol" value="pro" ${pre === 'pro' ? 'checked' : ''}><span><b>🧰 Conseguir trabajos</b><small>Soy profesional: el cliente paga antes de que yo salga de mi casa y cobro cuando termino.</small></span></label>
+      </div>
+      <button class="btn big" type="submit">Seguir</button></form></main>`;
+}
+function enlazarBienvenida() {
+  setTimeout(() => $('#bnom') && $('#bnom').focus(), 50);
+  $('#fbien').onsubmit = async e => {
+    e.preventDefault();
+    const r = $('#fbien input[name=rol]:checked'); if (!r) return aviso('Toca lo que vienes a hacer.');
+    const b = e.target.querySelector('button[type=submit]'); b.disabled = true;
+    try { await store.perfil({ nombre: $('#bnom').value, rol: r.value }); render(); } catch (er) { aviso(er.message); b.disabled = false; }
+  };
+}
+
+/* ---------------- Mi cuenta: tablero de cliente y de profesional ---------------- */
+const DINERO_APARTADO = ['apartado', 'en_trabajo', 'terminado', 'reclamo'];
+const CERRADOS = ['finalizado', 'pagado', 'cancelado', 'devuelto'];
+const totalP = p => (+p.precio || 0) + (+p.materiales || 0);
+const suma = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
+const tile = (valor, titulo, sub = '') => `<div class="tile"><b>${valor}</b><span>${esc(titulo)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
+const claseEstado = e => ['finalizado', 'pagado'].includes(e) ? 'ok' : ['propuesta', 'aceptado', 'terminado'].includes(e) ? 'accion' : ['cancelado', 'devuelto'].includes(e) ? 'apagado' : '';
+const filaPedido = p => `<a class="fila" href="#/p/${esc(p.token)}"><span><b>${esc(srv(p.servicio))}</b><small>${fecha(p.creado)}${p.tecnico ? ' · ' + esc(p.tecnico) : ''}</small></span><em class="chip ${claseEstado(p.estado)}">${esc(ESTADOS[p.estado] || p.estado)}</em></a>`;
+const proximo = (href, titulo, texto, boton) => `<a class="card destacado siguiente" href="${esc(href)}"><p class="eyebrow">Lo próximo</p><h3>${esc(titulo)}</h3><p class="muted">${esc(texto)}</p><span class="btn">${esc(boton)} →</span></a>`;
+
+function siguienteCliente(ps) {
+  const p = ['terminado', 'propuesta', 'aceptado', 'apartado', 'en_trabajo', 'reclamo', 'pago_reportado', 'pedido'].map(e => ps.find(x => x.estado === e)).find(Boolean);
+  if (!p) return '';
+  const quien = p.tecnico || 'el profesional';
+  const T = {
+    terminado: ['Tu arreglo está listo', `Mira las fotos del trabajo terminado y da tu visto bueno: recién ahí le pagamos a ${quien}.`, 'Ver fotos y dar mi visto bueno'],
+    propuesta: ['Tienes una propuesta', `${p.tecnico || 'Un profesional verificado'} te mandó su precio y su día para ${srv(p.servicio).toLowerCase()}.`, 'Ver la propuesta'],
+    aceptado: ['Falta apartar tu pago', `Paga ${dinero(totalP(p))} por Pago Móvil: el dinero queda guardado y sigue siendo tuyo hasta tu visto bueno.`, 'Ver cómo pagar'],
+    apartado: ['Ya tienes día y hora', `${quien[0].toUpperCase() + quien.slice(1)} va ${p.dia ? 'el ' + p.dia : 'el día acordado'}. Tu dinero sigue apartado hasta que veas el trabajo listo.`, 'Ver mi código de puerta'],
+    en_trabajo: ['Están trabajando en tu casa', 'Cuando termine verás las fotos de antes y de después.', 'Ver las fotos'],
+    reclamo: ['Tu reclamo está abierto', 'Tu dinero sigue quieto hasta que el trabajo quede bien.', 'Ver mi reclamo'],
+    pago_reportado: ['Estamos confirmando tu pago', 'En cuanto lo veamos queda apartado y el profesional te escribe por WhatsApp.', 'Ver mi pedido'],
+    pedido: ['Buscando a tu profesional', 'Un profesional verificado de tu zona te manda su precio y su día. Te avisamos por WhatsApp.', 'Ver mi pedido']
+  }[p.estado];
+  return proximo('#/p/' + p.token, ...T);
+}
+function panelCliente(ps) {
+  if (!ps.length) return `<div class="card destacado"><h3>¿Qué se dañó en tu casa?</h3><p class="muted">Mandas una foto, recibes propuestas de profesionales verificados y solo se les paga cuando ves el trabajo listo.</p><a class="btn big" href="#/pedir">Pedir mi primer arreglo</a></div>`;
+  const listos = ps.filter(p => ['finalizado', 'pagado'].includes(p.estado));
+  return siguienteCliente(ps) + `<div class="tiles tres">
+    ${tile(dinero(suma(ps.filter(p => DINERO_APARTADO.includes(p.estado)), totalP)), 'Apartado ahora', 'Sigue siendo tuyo hasta tu visto bueno')}
+    ${tile(ps.filter(p => !CERRADOS.includes(p.estado)).length, 'Pedidos en curso')}
+    ${tile(listos.length, 'Arreglos listos', listos.length ? dinero(suma(listos, totalP)) + ' en total' : 'Aquí verás cada arreglo terminado')}</div>
+    <h3 class="sec">Mis pedidos</h3>${ps.map(filaPedido).join('')}<a class="btn ghost" href="#/pedir">Pedir otro arreglo</a>`;
+}
+function siguientePro(d, tt) {
+  const m = d.mios || [], ab = d.abiertos || [];
+  const ap = m.find(p => p.estado === 'apartado'), tr = m.find(p => ['en_trabajo', 'reclamo'].includes(p.estado));
+  if (tr) return proximo('#/t/' + tt, tr.estado === 'reclamo' ? 'Un cliente pidió un ajuste' : 'Termina y sube las fotos', tr.estado === 'reclamo' ? 'Vuelve sin costo, arréglalo y sube fotos nuevas: el dinero sigue apartado para ti.' : 'Cuando el cliente vea las fotos y dé su visto bueno, te pagamos.', 'Ver el trabajo');
+  if (ap) return proximo('#/t/' + tt, 'Tienes un trabajo con el pago apartado', `${srv(ap.servicio)} ${ap.dia ? 'el ' + ap.dia : ''}: el cliente ya pagó ${dinero(totalP(ap))} y está guardado para ti.`, 'Ver dirección y código');
+  if (ab.length) return proximo('#/t/' + tt, ab.length === 1 ? 'Hay 1 trabajo nuevo en tu zona' : `Hay ${ab.length} trabajos nuevos en tu zona`, 'Manda tu precio y tu día: el cliente lo ve al momento y te avisamos por WhatsApp si lo acepta.', 'Mandar mi propuesta');
+  return `<div class="card suave"><h3>Ahora no hay trabajos nuevos en tu zona</h3><p class="muted">Te avisamos por WhatsApp apenas llegue uno.</p></div>`;
+}
+function resumenPro(d) {
+  const t = d.tecnico, m = d.mios || [], hoy = new Date();
+  const cobrados = m.filter(p => ['finalizado', 'pagado'].includes(p.estado));
+  const cuando = p => new Date(p.visto_final || p.pagado || p.terminado || p.creado);
+  const delMes = (f, y, mm) => f.getMonth() === mm && f.getFullYear() === y;
+  const meses = [...Array(6)].map((_, i) => { const f = new Date(hoy.getFullYear(), hoy.getMonth() - 5 + i, 1); return { f, v: suma(cobrados.filter(p => delMes(cuando(p), f.getFullYear(), f.getMonth())), p => +p.precio || 0) }; });
+  const max = Math.max(1, ...meses.map(x => x.v)), total = suma(cobrados, p => +p.precio || 0);
+  const enviadas = m.filter(p => p.estado !== 'pedido').length, aceptadas = m.filter(p => !['pedido', 'propuesta', 'cancelado'].includes(p.estado)).length;
+  return `<div class="tiles">
+    ${tile(dinero(meses[5].v), 'Ganaste este mes', 'Sin comisión de servicio: toda la ganancia es tuya')}
+    ${tile(dinero(suma(m.filter(p => DINERO_APARTADO.includes(p.estado)), p => +p.precio || 0)), 'Por cobrar', 'El cliente ya pagó: es tuyo al terminar')}
+    ${tile(t.trabajos || 0, 'Trabajos hechos')}
+    ${tile(t.nota ? (+t.nota).toLocaleString('es-VE') + ' ★' : '—', 'Tu nota', t.nota ? 'De clientes que ya pagaron' : 'Llega con tu primer trabajo')}</div>
+    ${enviadas ? `<p class="fine">Propuestas aceptadas: ${aceptadas} de ${enviadas}</p>` : ''}
+    ${total ? `<div class="card"><p class="eyebrow">Tu ganancia, mes a mes</p><div class="barras">${meses.map(x => `<div><i style="height:${Math.round(x.v / max * 100)}%" title="${esc(dinero(x.v))}"></i><small>${esc(x.f.toLocaleString('es-VE', { month: 'short' }).replace('.', ''))}</small></div>`).join('')}</div><p class="fine">Total cobrado con VistoBueno: ${dinero(total)}</p></div>` : ''}`;
+}
 async function vistaMis() {
-  const [c, d] = [await store.cuenta(), await store.vb('mis_pedidos')];
+  const c = CUENTA || await store.cuenta(), d = await store.vb('mis_pedidos');
+  let pro = '';
+  if (d.tecnico) {
+    try {
+      const tp = await store.vb('tecnico_panel', { ttoken: d.tecnico });
+      pro = (tp.tecnico.verificado ? siguientePro(tp, d.tecnico) : '<div class="card destacado"><h3>Tu cuenta de profesional está en revisión</h3><p class="muted">Estamos verificando tus documentos y llamando a tus referencias. Te avisamos por WhatsApp apenas puedas recibir trabajos.</p></div>')
+        + resumenPro(tp) + `<a class="btn big" href="#/t/${esc(d.tecnico)}">Ver trabajos y mandar propuestas</a>`;
+    } catch (e) { pro = `<a class="btn big" href="#/t/${esc(d.tecnico)}">Ver mis trabajos de profesional</a>`; }
+  } else if (c.rol === 'pro') {
+    pro = `<div class="card destacado"><h3>${REG.paso > 1 ? 'Termina tu registro de profesional' : 'Empieza a recibir trabajos'}</h3><p class="muted">${REG.paso > 1 ? `Vas en el paso ${REG.paso} de 5 y guardamos lo que llenaste.` : 'Toma 5 minutos. Por nuestro lanzamiento no te cobramos comisión de servicio: toda la ganancia es 100% tuya.'}</p><a class="btn big" href="#/registro">${REG.paso > 1 ? 'Seguir donde quedé' : 'Registrarme como profesional'}</a></div>`;
+  }
+  const cli = (c.rol !== 'pro' || d.pedidos.length) ? panelCliente(d.pedidos) : '';
+  const dos = pro && cli;
+  const bloques = c.rol === 'pro' ? [[pro, 'Como profesional'], [cli, 'Como cliente']] : [[cli, 'Como cliente'], [pro, 'Como profesional']];
+  const n = nombreLlave();
   return cabecera(`<button type="button" class="toplink link" id="csalir">Salir</button>`) + `<main class="wrap narrow">
-    <h2>Mi cuenta</h2><p class="muted">${esc(c.email)} · ${c.llave ? '✓ Entras con ' + esc(nombreLlave()) : 'Entras con código al correo'}</p>
-    ${c.llave ? '' : `<div class="card suave"><p>Activa ${esc(nombreLlave())} para entrar sin códigos y que nadie más pueda entrar.</p><button type="button" class="btn" id="lact2">Activar ${esc(nombreLlave())}</button></div>`}
-    ${d.tecnico ? `<a class="btn big" href="#/t/${esc(d.tecnico)}">Ver mis trabajos de técnico</a>` : ''}
-    <h3>Mis pedidos</h3>
-    ${d.pedidos.length ? d.pedidos.map(x => `<a class="card" style="display:block" href="#/p/${esc(x.token)}"><p class="eyebrow">${esc(srv(x.servicio))} · ${fecha(x.creado)}</p><p>${esc(ESTADOS[x.estado] || x.estado)}</p></a>`).join('') : '<p class="muted">Todavía no tienes pedidos.</p>'}
-    <a class="btn ghost" href="#/pedir">Pedir un arreglo</a></main>`;
+    <h2>Hola${primerNombre() ? ', ' + esc(primerNombre()) : ''} 👋</h2>
+    <p class="muted" style="margin:4px 0 16px">${c.rol === 'pro' ? 'Tus trabajos y tu dinero, en un solo lugar.' : 'Tus arreglos y tu dinero, en un solo lugar.'}</p>
+    ${bloques.filter(([h]) => h).map(([h, t]) => `<section class="bloque">${dos ? `<h3 class="sec">${t}</h3>` : ''}${h}</section>`).join('')}
+    <div class="card suave seg"><p class="eyebrow">Tu seguridad</p><p><b>${esc(c.email)}</b></p>
+      <p class="muted">${c.llave ? '✓ Entras con ' + esc(n) + ': nadie más puede entrar a tu cuenta, aunque sepa tu correo.' : 'Hoy entras con un código al correo.'}</p>
+      ${c.llave ? '' : `<button type="button" class="btn" id="lact2">Activar ${esc(n)}</button> `}<button type="button" class="btn ghost" id="csalir2">Salir de mi cuenta</button></div>
+  </main>`;
 }
 
 /* ---------------- Inicio ---------------- */
 function vistaInicio() {
-  return cabecera(`<a class="toplink" href="#/mis">Mi cuenta</a> <a class="toplink" href="#/registro">Soy técnico</a>`) + `
+  return cabecera(`<a class="toplink" href="#/mis">${CUENTA && CUENTA.nombre ? esc(primerNombre()) : "Mi cuenta"}</a> <a class="toplink" href="#/registro">Soy técnico</a>`) + `
   <main>
     <section class="hero"><div class="wrap">
       <span class="pill">Lanzamiento en Caracas · sin comisión de servicio</span>
@@ -157,7 +259,7 @@ function vistaInicio() {
       <div><b>3</b><h3>Das tu visto bueno</h3><p>Pagas y tu dinero queda apartado.</p></div>
       <div><b>✓✓</b><h3>Visto bueno final</h3><p>Ves las fotos del trabajo listo y recién ahí se le paga.</p></div>
     </section>
-    <section class="wrap"><div class="card suave"><h3>¿Eres técnico?</h3><p class="muted">Recibe trabajos de tu zona con el pago apartado antes de salir. Tú pones tu precio y no pagas comisión.</p><a class="btn" href="#/registro">Quiero trabajar con VistoBueno</a></div>
+    <section class="wrap"><div class="card suave"><h3>¿Eres técnico?</h3><p class="muted">Recibe trabajos de tu zona con el pago apartado antes de salir. Tú pones tu precio y, por nuestro lanzamiento, no te cobramos comisión de servicio: toda la ganancia es 100% tuya.</p><a class="btn" href="#/registro">Quiero trabajar con VistoBueno</a></div>
     <p class="fine"><a href="#/condiciones">Condiciones de la prueba</a></p></section>
   </main>`;
 }
@@ -172,7 +274,7 @@ function vistaPedir() {
       <label>Fotos o capturas (hasta 4)<input id="fotos" type="file" accept="image/*" multiple></label>
       <div id="prev" class="fotos"></div>
       <label>Tu zona<input id="zona" required placeholder="Ej.: El Paraíso, Caracas"></label>
-      <label>Tu nombre<input id="nombre" required autocomplete="given-name"></label>
+      <label>Tu nombre<input id="nombre" required autocomplete="given-name" value="${esc(CUENTA && CUENTA.nombre || '')}"></label>
       <label>Tu WhatsApp<input id="tel" required inputmode="tel" placeholder="0414 000 0000"></label>
       <p class="fine">Tu teléfono solo lo ve el técnico cuando tu pago esté apartado.</p>
       <label class="chk"><input type="checkbox" id="acepto" required> Acepto las <a href="#/condiciones" target="_blank">condiciones de la prueba</a></label>
@@ -259,7 +361,7 @@ async function vistaTecnico(tt) {
   };
   return cabecera(`<span class="toplink">Técnico</span>`) + `<main class="wrap narrow">
     <div class="card suave">${tarjetaTecnico(t)}<p class="fine">Tú pones el precio y lo cobras completo: por nuestro lanzamiento no te cobramos comisión de servicio, toda la ganancia es 100% tuya.</p></div>
-    ${t.verificado ? '' : '<div class="card destacado"><h3>Tu cuenta está en revisión</h3><p class="muted">Estamos verificando tus datos. Cuando estés verificado vas a ver aquí los trabajos de tu zona.</p></div>'}
+    ${t.verificado ? resumenPro(d) : '<div class="card destacado"><h3>Tu cuenta está en revisión</h3><p class="muted">Estamos verificando tus datos. Cuando estés verificado vas a ver aquí los trabajos de tu zona.</p></div>'}
     <h2>Trabajos nuevos en tu zona</h2>
     ${d.abiertos.length ? d.abiertos.map(p => `<div class="card"><p class="eyebrow">${esc(srv(p.servicio))} · ${esc(p.zona)} · ${fecha(p.creado)}</p><p>${esc(p.descripcion)}</p>${fotos(p.fotos_pedido)}${formPropuesta(p)}</div>`).join('') : '<p class="muted">Ahora no hay trabajos nuevos. Te avisamos por WhatsApp.</p>'}
     <h2>Mis trabajos</h2>
@@ -360,10 +462,21 @@ const PRUEBA = {
   pintura: [['Antes de pintar una pared con hongos o humedad…', ['Se pinta encima directo', 'Se limpia, se trata y se sella', 'Se moja más']], ['En una pared de friso nuevo, antes de la pintura va…', ['Un fondo o sellador', 'Agua con jabón', 'Nada']], ['Antes de pintar se protege…', ['Nada', 'Solo el techo', 'El piso, los muebles y los enchufes']]],
 };
 const REG = { paso: 1, datos: {}, servicios: [], fotos: [], prueba: {}, docs: {}, refs: [{}, {}] };
+/* El registro se guarda en el teléfono (sin los documentos) para seguir donde quedó si cierra la página. */
+const REG_KEY = 'vb-registro';
+const guardarReg = () => { try { const { docs, retomado, ...resto } = REG; const { cedula, ...datos } = REG.datos; localStorage.setItem(REG_KEY, JSON.stringify({ ...resto, datos })); } catch (e) {} };
+const borrarReg = () => { try { localStorage.removeItem(REG_KEY); } catch (e) {} };
+(() => { try { const g = JSON.parse(localStorage.getItem(REG_KEY)); if (g && g.paso > 1) Object.assign(REG, g, { docs: {}, paso: Math.min(g.paso, 4), retomado: true }); } catch (e) {} })();
+const MIN_REG = [5, 4, 2, 2, 0];
+const ANIMO_REG = ['', 'Las fotos de tus trabajos son lo que más convence a un cliente.', 'Son preguntas del día a día del oficio: nada de exámenes raros.', 'Este paso es el que hace que los clientes te abran la puerta.', 'Ya casi: un toque y listo.'];
 const PASOS_REG = ['Tus datos', 'Tu oficio', 'Prueba rápida', 'Tu verificación', 'Enviar'];
 function vistaRegistro() {
   const p = REG.paso, d = REG.datos;
-  const barra = `<div class="pasos-reg"><div class="barra"><i style="width:${(p - 1) / (PASOS_REG.length - 1) * 100}%"></i></div><small>Paso ${p} de ${PASOS_REG.length} · ${PASOS_REG[p - 1]}</small></div>`;
+  if (!d.nombre && CUENTA && CUENTA.nombre) d.nombre = CUENTA.nombre;
+  guardarReg();
+  const barra = `<div class="pasos-reg"><div class="barra"><i style="width:${(p - 1) / (PASOS_REG.length - 1) * 100}%"></i></div><small>Paso ${p} de ${PASOS_REG.length} · ${PASOS_REG[p - 1]}${MIN_REG[p - 1] ? ' · te faltan unos ' + MIN_REG[p - 1] + ' minutos' : ''}</small></div>`
+    + (REG.retomado ? '<p class="animo">✓ Seguimos donde quedaste.</p>' : ANIMO_REG[p - 1] ? `<p class="animo">${esc(ANIMO_REG[p - 1])}</p>` : '');
+  REG.retomado = false;
   let cuerpo = '';
   if (p === 1) cuerpo = `<h2>Recibe trabajos con el dinero apartado antes de salir</h2><p class="muted">Toma 5 minutos. Tú pones tu precio y, por nuestro lanzamiento, no te cobramos comisión de servicio: toda la ganancia es 100% tuya.</p>
     <label>Tu nombre y apellido<input id="rn" value="${esc(d.nombre || '')}" autocomplete="name"></label>
@@ -622,10 +735,16 @@ function enlazar(ruta, param) {
       const d = REG.datos;
       const r = await hacer('solicitud_tecnico', { nombre: d.nombre, telefono: d.telefono, zona: d.zona, servicios: REG.servicios, experiencia: d.experiencia || '', fotos: REG.fotos, cedula: d.cedula, documentos: REG.docs, prueba: REG.prueba, referencias_lista: REG.refs, acepto: true });
       b.disabled = false; b.textContent = 'Enviar mi solicitud';
-      if (r) { Object.assign(REG, { paso: 1, datos: {}, servicios: [], fotos: [], prueba: {}, docs: {}, refs: [{}, {}] }); $('#app').innerHTML = cabecera() + '<main class="wrap narrow"><div class="card destacado"><h3>✓ Recibimos tu solicitud</h3><p class="muted">Ahora verificamos tus documentos y les escribimos a tus referencias. Cuando todo esté listo te avisamos por WhatsApp y ves los trabajos de tu zona en «Mi cuenta».</p><a class="btn" href="#/">Volver al inicio</a></div></main>'; }
+      if (r) {
+        const nom = (d.nombre || '').split(' ')[0];
+        Object.assign(REG, { paso: 1, datos: {}, servicios: [], fotos: [], prueba: {}, docs: {}, refs: [{}, {}] }); borrarReg();
+        $('#app').innerHTML = cabecera() + `<main class="wrap narrow"><div class="bienvenida"><span class="ok-grande">✓</span><h2>¡Listo${nom ? ', ' + esc(nom) : ''}! Recibimos tu solicitud</h2></div>
+          <div class="card"><p class="eyebrow">Lo que sigue</p><ol class="linea-tiempo"><li data-n="1">Revisamos tus documentos.</li><li data-n="2">Les escribimos a los dos clientes que te recomiendan.</li><li data-n="3">Te avisamos por WhatsApp y empiezas a ver los trabajos de tu zona, con el pago apartado antes de salir.</li></ol></div>
+          <a class="btn big" href="#/mis">Ir a mi cuenta</a></main>`;
+      }
     };
   }
-  const cs = $('#csalir'); if (cs) cs.onclick = async () => { await store.salir(); location.hash = '#/'; };
+  ['#csalir', '#csalir2'].forEach(id => { const cs = $(id); if (cs) cs.onclick = async () => { await store.salir(); CUENTA = null; borrarReg(); Object.assign(REG, { paso: 1, datos: {}, servicios: [], fotos: [], prueba: {}, docs: {}, refs: [{}, {}] }); location.hash = '#/'; }; });
   const l2 = $('#lact2'); if (l2) l2.onclick = async () => { l2.disabled = true; try { await store.activarLlave(); aviso('Listo: ya entras con ' + nombreLlave() + ' ✓', 'ok'); render(); } catch (er) { aviso(er.message); l2.disabled = false; } };
   const ft = $('#ftec');
   if (ft) ft.onsubmit = async e => { e.preventDefault(); const servicios = Array.from(ft.querySelectorAll('fieldset input:checked')).map(x => x.value); await hacer('admin_crear_tecnico', { nombre: $('#tn').value.trim(), telefono: $('#tt').value.trim(), zona: $('#tz').value.trim(), servicios, verificado: $('#tv').checked }, () => { aviso('Técnico agregado ✓', 'ok'); render(); }); };

@@ -130,6 +130,34 @@ details summary{cursor:pointer;font-weight:600}
 .aviso.error{background:var(--warn);color:#fff}.aviso.ok{background:var(--green);color:#fff}
 @media (max-width:720px){.pasos,.kpis{grid-template-columns:1fr 1fr}.linea li{font-size:10px}.checks{grid-template-columns:1fr}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
+.tiles{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0 0 12px}
+.tile{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:2px;min-width:0}
+.tile b{font-family:var(--display);font-size:24px;letter-spacing:-.02em;line-height:1.15;overflow-wrap:anywhere}
+.tile span{font-size:14px;font-weight:600}
+.tile small{font-size:12px;color:var(--muted);line-height:1.35}
+.tiles.tres .tile:first-child{grid-column:1/-1}
+.tiles .tile:first-child{background:var(--night);color:var(--night-ink);border-color:var(--night)}
+.tiles .tile:first-child b{color:var(--check)}.tiles .tile:first-child small{color:var(--night-muted)}
+.siguiente{display:block;text-decoration:none;color:inherit}.siguiente .eyebrow{margin-top:0}.siguiente .btn{margin-top:12px}
+.sec{margin:24px 0 10px}.bloque+.bloque{margin-top:8px}.seg{margin-top:24px}.seg .btn{margin-right:6px}
+.fila{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-bottom:8px;text-decoration:none;color:inherit}
+.fila span{display:flex;flex-direction:column;min-width:0}.fila small{color:var(--muted);font-size:13px}
+.chip{font-style:normal;font-size:12px;font-weight:600;padding:5px 10px;border-radius:99px;background:var(--bg);border:1px solid var(--line);white-space:nowrap}
+.chip.ok{background:var(--green-soft);color:var(--green);border-color:transparent}.chip.accion{background:var(--check);color:#0E3B24;border-color:transparent}.chip.apagado{color:var(--muted)}
+.barras{display:flex;align-items:flex-end;gap:8px;height:110px;margin:10px 0 6px}
+.barras div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;gap:4px}
+.barras i{display:block;width:100%;max-width:34px;background:var(--check);border-radius:8px 8px 3px 3px;min-height:3px}
+.barras small{font-size:11px;color:var(--muted)}
+.bienvenida{text-align:center;margin:8px 0 18px}.bienvenida h2{margin-top:4px}
+.ok-grande{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:18px;background:var(--check);color:#0E3B24;font-size:28px;font-weight:800;margin-bottom:10px}
+.lbl{font-weight:600;font-size:14px;margin:6px 0 -4px}
+.opciones{display:grid;gap:10px}
+.opcion{flex-direction:row;align-items:flex-start;gap:12px;border:1.5px solid var(--line);border-radius:16px;padding:14px;cursor:pointer;background:var(--card);font-weight:500}
+.opcion:has(input:checked){border-color:var(--check);box-shadow:0 0 0 3px var(--green-soft)}
+.opcion input{width:auto;margin-top:4px;accent-color:var(--green)}.opcion span{display:flex;flex-direction:column;gap:3px}.opcion b{font-size:16px}.opcion small{color:var(--muted);font-size:13px;line-height:1.4;font-weight:400}
+.animo{font-size:13px;color:var(--green);margin:-6px 0 12px}
+.linea-tiempo{list-style:none;padding:0;margin:8px 0 0}.linea-tiempo li{padding:6px 0 6px 30px;position:relative}
+.linea-tiempo li::before{content:attr(data-n);position:absolute;left:0;top:7px;width:20px;height:20px;border-radius:7px;background:var(--green-soft);color:var(--green);font-size:12px;font-weight:700;display:grid;place-items:center}
 </style>
 <style>body{margin:0}</style>
 <link rel="stylesheet" href="../estilo-portada.css?v=2">
@@ -142,8 +170,8 @@ details summary{cursor:pointer;font-weight:600}
 
 <script src="config.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
-<script src="store.js?v=7"></script>
-<script src="app.js?v=8"></script>
+<script src="store.js?v=8"></script>
+<script src="app.js?v=9"></script>
 
 </body>
 </html>
