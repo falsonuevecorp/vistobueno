@@ -146,7 +146,7 @@ function vistaInicio() {
   return cabecera(`<a class="toplink" href="#/mis">Mi cuenta</a> <a class="toplink" href="#/registro">Soy técnico</a>`) + `
   <main>
     <section class="hero"><div class="wrap">
-      <span class="pill">Prueba en Caracas · sin comisión</span>
+      <span class="pill">Lanzamiento en Caracas · sin comisión de servicio</span>
       <h1>Arréglalo hoy.<br><span>Paga cuando lo veas listo.</span></h1>
       <p class="sub">Un técnico verificado te manda su propuesta. Tu pago queda apartado y solo se le paga cuando das el visto bueno al trabajo terminado.</p>
       <a class="btn big" href="#/pedir">Pide un arreglo</a>
@@ -202,7 +202,7 @@ async function vistaPedido(tk) {
   switch (p.estado) {
     case 'pedido': accion = `<div class="card"><h3>Estamos buscando técnico</h3><p class="muted">Un técnico verificado de tu zona te mandará su propuesta (precio y día). Te avisamos por WhatsApp.</p><button class="btn ghost" data-a="cliente_cancela">Cancelar pedido</button></div>`; break;
     case 'propuesta': accion = `<div class="card destacado"><h3>Tienes una propuesta</h3>${tarjetaTecnico(p.tecnico)}${insignias(p.tecnico && p.tecnico.controles)}
-      <dl class="dl"><dt>Trabajo</dt><dd>${esc(srv(p.servicio))}</dd><dt>Día</dt><dd>${esc(p.dia)}</dd><dt>Precio del técnico</dt><dd>${dinero(p.precio)}</dd>${p.materiales ? `<dt>Materiales</dt><dd>${dinero(p.materiales)}</dd>` : ''}<dt>Total</dt><dd><b>${dinero(total)}</b></dd><dt>Comisión</dt><dd>0 $ (prueba)</dd></dl>
+      <dl class="dl"><dt>Trabajo</dt><dd>${esc(srv(p.servicio))}</dd><dt>Día</dt><dd>${esc(p.dia)}</dd><dt>Precio del técnico</dt><dd>${dinero(p.precio)}</dd>${p.materiales ? `<dt>Materiales</dt><dd>${dinero(p.materiales)}</dd>` : ''}<dt>Total</dt><dd><b>${dinero(total)}</b></dd><dt>Comisión de servicio</dt><dd>0 $ (por el lanzamiento)</dd></dl>
       ${p.nota_tecnico ? `<p class="nota">“${esc(p.nota_tecnico)}”</p>` : ''}
       <button class="btn big" data-a="cliente_acepta">✓✓ Dar visto bueno para empezar</button>
       <button class="btn ghost" data-a="cliente_rechaza">Prefiero otra propuesta</button></div>`; break;
@@ -258,7 +258,7 @@ async function vistaTecnico(tt) {
     return `<div class="card"><p class="eyebrow">${esc(srv(p.servicio))} · ${esc(p.zona)} · ${esc(ESTADOS[p.estado])}</p><p>${esc(p.descripcion)}</p>${fotos(p.fotos_pedido)}${act}</div>`;
   };
   return cabecera(`<span class="toplink">Técnico</span>`) + `<main class="wrap narrow">
-    <div class="card suave">${tarjetaTecnico(t)}<p class="fine">Tú pones el precio y lo cobras completo. En la prueba no cobramos comisión.</p></div>
+    <div class="card suave">${tarjetaTecnico(t)}<p class="fine">Tú pones el precio y lo cobras completo: por nuestro lanzamiento no te cobramos comisión de servicio, toda la ganancia es 100% tuya.</p></div>
     ${t.verificado ? '' : '<div class="card destacado"><h3>Tu cuenta está en revisión</h3><p class="muted">Estamos verificando tus datos. Cuando estés verificado vas a ver aquí los trabajos de tu zona.</p></div>'}
     <h2>Trabajos nuevos en tu zona</h2>
     ${d.abiertos.length ? d.abiertos.map(p => `<div class="card"><p class="eyebrow">${esc(srv(p.servicio))} · ${esc(p.zona)} · ${fecha(p.creado)}</p><p>${esc(p.descripcion)}</p>${fotos(p.fotos_pedido)}${formPropuesta(p)}</div>`).join('') : '<p class="muted">Ahora no hay trabajos nuevos. Te avisamos por WhatsApp.</p>'}
@@ -365,7 +365,7 @@ function vistaRegistro() {
   const p = REG.paso, d = REG.datos;
   const barra = `<div class="pasos-reg"><div class="barra"><i style="width:${(p - 1) / (PASOS_REG.length - 1) * 100}%"></i></div><small>Paso ${p} de ${PASOS_REG.length} · ${PASOS_REG[p - 1]}</small></div>`;
   let cuerpo = '';
-  if (p === 1) cuerpo = `<h2>Recibe trabajos con el dinero apartado antes de salir</h2><p class="muted">Toma 5 minutos. Tú pones tu precio y no pagas comisión.</p>
+  if (p === 1) cuerpo = `<h2>Recibe trabajos con el dinero apartado antes de salir</h2><p class="muted">Toma 5 minutos. Tú pones tu precio y, por nuestro lanzamiento, no te cobramos comisión de servicio: toda la ganancia es 100% tuya.</p>
     <label>Tu nombre y apellido<input id="rn" value="${esc(d.nombre || '')}" autocomplete="name"></label>
     <label>Tu WhatsApp<input id="rt" value="${esc(d.telefono || '')}" inputmode="tel" placeholder="0414 000 0000"></label>
     <label>¿En qué zona trabajas?<input id="rz" value="${esc(d.zona || '')}" placeholder="Ej.: El Paraíso y Montalbán"></label>`;
@@ -416,7 +416,7 @@ function faltaPaso() {
 function vistaCondicionesTecnicos() {
   return cabecera() + `<main class="wrap narrow"><h2>Condiciones para técnicos</h2><div class="card"><p class="eyebrow">Borrador de la prueba</p><ol class="cond">
     <li>Tú pones tu precio. VistoBueno solo te sugiere el valor normal del mercado.</li>
-    <li>En la prueba no cobramos comisión.</li>
+    <li>Por nuestro lanzamiento no te cobramos comisión de servicio: toda la ganancia es 100% tuya.</li>
     <li>Te pagamos los materiales al empezar y el resto el día del visto bueno del cliente, o a las 72 horas si no responde.</li>
     <li>Subes fotos de antes y después de cada trabajo.</li>
     <li>Si el cliente reporta algo, vuelves sin costo. Si no hay acuerdo, decidimos con las fotos de los dos en 48 horas.</li>
