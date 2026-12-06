@@ -231,6 +231,10 @@ const IC = {
   lavadoras: '<rect x="4" y="2.5" width="16" height="19" rx="3"/><circle cx="12" cy="13.5" r="4.2"/><path d="M7.5 6h.01M10.5 6h.01"/>',
   aires: '<path d="M12 2.5v19M4 7.2l16 9.6M4 16.8l16-9.6M9.5 4l2.5 2.5L14.5 4M9.5 20l2.5-2.5 2.5 2.5"/>',
   plomeria: '<path d="M12 3s6.2 6.6 6.2 11.2a6.2 6.2 0 0 1-12.4 0C5.8 9.6 12 3 12 3z"/><path d="M9.5 14.5a2.5 2.5 0 0 0 2.5 2.5"/>',
+  limpieza: '<path d="M12 3l1.6 4.2L18 9l-4.4 1.8L12 15l-1.6-4.2L6 9l4.4-1.8L12 3zM18.5 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2zM5.5 15l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5L3.4 17l1.5-.6.6-1.5z"/>',
+  mecanica: '<path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3.5 17.5a1.8 1.8 0 0 0 2.5 2.5l6-6a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.3-.5-.5-2.3 2.7-2.1z"/>',
+  ninera: '<circle cx="12" cy="7.5" r="3.5"/><path d="M5.5 21v-1.5A6.5 6.5 0 0 1 12 13a6.5 6.5 0 0 1 6.5 6.5V21"/><path d="M10.5 7.5h.01M13.5 7.5h.01"/>',
+  cuidadora: '<path d="M12 20.5s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7.5 2.4c0 5.5-7.5 10.1-7.5 10.1z"/><path d="M9 12.5h6M12 9.8v5.4"/>',
   pintura: '<rect x="3.5" y="3.5" width="13" height="5.5" rx="1.5"/><path d="M16.5 6.2h3v5.3H11v3.2"/><rect x="9.6" y="14.7" width="2.8" height="6.8" rx="1"/>',
   lock: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8.5 10.5V7.8a3.5 3.5 0 0 1 7 0v2.7"/>',
   escudo: '<path d="M12 3 4.8 6v5.6c0 4.5 3 8 7.2 9.4 4.2-1.4 7.2-4.9 7.2-9.4V6L12 3z"/><path d="m8.8 12 2.3 2.3 4.2-4.6"/>',
@@ -243,7 +247,8 @@ const IC = {
   puerta: '<rect x="5.5" y="3" width="13" height="18" rx="1.5"/><path d="M15 12h.01"/>'
 };
 const ico = (k, c = '') => `<svg class="ico ${c}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k] || IC.casa}</svg>`;
-const NOMBRE_CORTO = { tomacorrientes: 'Tomacorrientes', aires: 'Aire acondicionado' };
+const CUIDADO = ['ninera', 'cuidadora'];
+const NOMBRE_CORTO = { tomacorrientes: 'Tomacorrientes', aires: 'Aire acondicionado', limpieza: 'Limpieza', mecanica: 'Mecánica', cuidadora: 'Adultos mayores' };
 const PASO_DE = { pedido: 0, propuesta: 1, aceptado: 2, pago_reportado: 2, apartado: 3, en_trabajo: 3, terminado: 4, reclamo: 4, finalizado: 5, pagado: 5 };
 const PASOS_NOMBRE = ['Pedido enviado', 'Propuesta recibida', 'Visto bueno para empezar', 'Pago apartado', 'Trabajo terminado', 'Visto bueno final'];
 const hace = iso => { if (!iso) return ''; const m = Math.max(0, (Date.now() - new Date(iso)) / 6e4); return m < 1 ? 'ahora' : m < 60 ? `hace ${Math.round(m)} min` : m < 1440 ? `hace ${Math.round(m / 60)} h` : m < 2880 ? 'ayer' : `hace ${Math.round(m / 1440)} días`; };
@@ -293,7 +298,7 @@ function panelCliente(ps) {
       <h3>¿Qué se dañó en tu casa?</h3>
       <p>Mandas una foto, un profesional revisado te dice su precio y tu dinero queda guardado con nosotros hasta que veas el trabajo listo.</p>
       <a class="cx-cta" href="#/pedir">${ico('mas')} Pedir mi primer arreglo</a></div>
-    <h3 class="cx-sec">¿Qué arreglamos?</h3>${cxServicios()}
+    <h3 class="cx-sec">¿Qué necesitas?</h3>${cxServicios()}
     <h3 class="cx-sec">Así te cuidamos</h3>${cxProteccion()}`;
   const apartado = suma(ps.filter(p => DINERO_APARTADO.includes(p.estado)), totalP);
   const enCurso = ps.filter(p => !CERRADOS.includes(p.estado)), listos = ps.filter(p => ['finalizado', 'pagado'].includes(p.estado));
@@ -307,7 +312,7 @@ function panelCliente(ps) {
     ${siguienteCliente(ps)}
     <div class="cx-sec-row"><h3 class="cx-sec">Mis arreglos</h3><small>${ps.length}</small></div>
     <div class="cx-lista">${orden.map(cxFila).join('')}</div>
-    <h3 class="cx-sec">¿Algo más que arreglar?</h3>${cxServicios()}
+    <h3 class="cx-sec">¿Qué más necesitas?</h3>${cxServicios()}
     <h3 class="cx-sec">Así te cuidamos</h3>${cxProteccion()}`;
 }
 function siguientePro(d, tt) {
@@ -366,7 +371,7 @@ function vistaInicio() {
   return cabecera(`<a class="toplink" href="#/mis">${CUENTA && CUENTA.nombre ? esc(primerNombre()) : "Mi cuenta"}</a> <a class="toplink" href="#/registro">Soy técnico</a>`) + `
   <main>
     <section class="hero"><div class="wrap">
-      <span class="pill">Lanzamiento en Caracas · sin comisión de servicio</span>
+      <span class="pill">Lanzamiento en Caracas · pagas solo el precio del profesional, sin comisión</span>
       <h1>Arréglalo hoy.<br><span>El profesional cobra solo cuando quedó bien.</span></h1>
       <p class="sub">Un técnico verificado te manda su propuesta. Tu pago queda apartado y solo se le paga cuando das el visto bueno al trabajo terminado.</p>
       <a class="btn big" href="#/pedir">Pide un arreglo</a>
@@ -377,7 +382,7 @@ function vistaInicio() {
       <div><b>3</b><h3>Das tu visto bueno</h3><p>Pagas y tu dinero queda apartado.</p></div>
       <div><b>✓✓</b><h3>Visto bueno final</h3><p>Ves las fotos del trabajo listo y recién ahí se le paga.</p></div>
     </section>
-    <section class="wrap"><div class="card suave"><h3>¿Eres técnico?</h3><p class="muted">Recibe trabajos de tu zona con el pago apartado antes de salir. Tú pones tu precio y, por nuestro lanzamiento, no te cobramos comisión de servicio: toda la ganancia es 100% tuya.</p><a class="btn" href="#/registro">Quiero trabajar con VistoBueno</a></div>
+    <section class="wrap"><div class="card suave"><h3>¿Eres profesional?</h3><p class="muted">Pronto abrimos la entrada para profesionales. Anótate y te avisamos primero: recibirás trabajos con el dinero del cliente ya guardado antes de salir de tu casa.</p><a class="btn" href="#/registro">Anotarme en la lista</a></div>
     <p class="fine"><a href="#/condiciones">Condiciones de la prueba</a></p></section>
   </main>`;
 }
@@ -387,12 +392,12 @@ function vistaPedir(cupo) {
   const quedan = cupo && !cupo.dentro && cupo.quedan > 0 && cupo.quedan <= 25 ? cupo.quedan : 0;
   return cabecera() + `<main class="wrap narrow">
     ${quedan ? `<p class="cupos"><b>Prueba de lanzamiento en Caracas</b> · quedan ${quedan} de 25 cupos</p>` : ''}
-    <h2>¿Qué necesitas arreglar?</h2>
+    <h2>¿Qué necesitas?</h2>
     <form id="fpedir" class="form">
       <label>¿Dónde es el trabajo?<select id="municipio" required><option value="">Elige tu municipio…</option>${MUNICIPIOS.map(([v, t]) => `<option value="${v}">${esc(t)}</option>`).join('')}<option value="otra">Otra ciudad de Venezuela</option></select></label>
       <div id="restopedido">
       <label>Servicio<select id="servicio" required>${SERVICIOS.map(s => `<option value="${s.id}" ${(location.hash.split('/')[2] || '') === s.id ? 'selected' : ''}>${esc(s.nombre)}</option>`).join('')}</select></label>
-      <label>Cuéntanos qué pasa<textarea id="descripcion" rows="3" required placeholder="Ej.: el aire del cuarto enfría poco y gotea"></textarea></label>
+      <label>Cuéntanos qué necesitas<textarea id="descripcion" rows="3" required placeholder="Ej.: el aire del cuarto enfría poco y gotea"></textarea></label>
       <label>Fotos o capturas (hasta 4)<input id="fotos" type="file" accept="image/*" multiple></label>
       <div id="prev" class="fotos"></div>
       <label>Tu urbanización o sector<input id="zona" required maxlength="80" placeholder="Ej.: El Paraíso"></label>
@@ -476,9 +481,9 @@ async function vistaTecnico(tt) {
     else if (p.estado === 'propuesta') act = `<p class="muted">Esperando el visto bueno del cliente.</p>`;
     else if (['aceptado', 'pago_reportado'].includes(p.estado)) act = `<p class="muted">El cliente aceptó. Esperando que su pago quede apartado.</p>`;
     else if (p.estado === 'apartado') act = `<p class="ok">✓ Pago apartado (${dinero(total)}). Cliente: ${esc(p.cliente_nombre)} · ${esc(p.cliente_tel)}</p>${p.codigo ? `<div class="codigo"><small>Código de puerta</small><b>${esc(p.codigo)}</b><p>Díselo al cliente al llegar: así sabe que eres tú.</p></div>` : ''}
-      <form class="form" data-f="tecnico_inicio" data-id="${esc(p.id)}"><label>Al llegar, fotos de antes<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Empezar el trabajo</button></form>`;
+      <form class="form" data-f="tecnico_inicio" data-id="${esc(p.id)}"><label>${CUIDADO.includes(p.servicio) ? 'Al llegar, una foto de la entrada de la casa (nunca de los niños ni de la persona que cuidas)' : 'Al llegar, fotos de antes'}<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Empezar el trabajo</button></form>`;
     else if (['en_trabajo', 'reclamo'].includes(p.estado)) act = `${p.estado === 'reclamo' ? `<p class="warn">Reclamo: “${esc(p.reclamo)}”. Vuelve sin costo y sube fotos nuevas.</p>` : ''}
-      <form class="form" data-f="tecnico_termina" data-id="${esc(p.id)}"><label>Fotos del trabajo terminado<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Terminé: mandar fotos al cliente</button></form>`;
+      <form class="form" data-f="tecnico_termina" data-id="${esc(p.id)}"><label>${CUIDADO.includes(p.servicio) ? 'Al terminar, una foto de cómo queda la casa (nunca de los niños ni de la persona que cuidas)' : 'Fotos del trabajo terminado'}<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Terminé: mandar fotos al cliente</button></form>`;
     else if (p.estado === 'terminado') act = `<p class="muted">Esperando el visto bueno final (máximo 72 horas).</p>`;
     else if (p.estado === 'finalizado') act = `<p class="ok">✓✓ Visto bueno final. Te pagamos hoy por ${esc(t.cobro || 'Pago Móvil')}: ${dinero(p.precio)}.</p>`;
     else if (p.estado === 'pagado') act = `<p class="ok">✓✓ Cobrado: ${dinero(p.precio)}.</p>`;
@@ -496,7 +501,7 @@ async function vistaTecnico(tt) {
 function formPropuesta(p) {
   const s = SERVICIOS.find(x => x.id === p.servicio);
   return `<form class="form" data-f="tecnico_propuesta" data-id="${esc(p.id)}">
-    <p class="sug">Valor normal del mercado: ${esc(s ? s.sugerido : '—')}</p>
+    ${s && s.sugerido ? `<p class="sug">Valor normal del mercado: ${esc(s.sugerido)}</p>` : '<p class="sug">Pon un precio justo por el trabajo completo o por las horas acordadas.</p>'}
     <div class="row"><label>Tu precio ($)<input name="precio" type="number" min="1" step="0.5" required></label><label>Materiales ($)<input name="materiales" type="number" min="0" step="0.5" value="0"></label></div>
     <label>Día y hora<input name="dia" required placeholder="Ej.: jueves entre 9 y 11 am"></label>
     <label>Nota para el cliente (opcional)<input name="nota" placeholder="Ej.: incluye limpieza del filtro"></label>
@@ -580,6 +585,10 @@ async function vistaAdmin() {
 
 /* ---------------- Registro de técnicos (por pasos) ---------------- */
 const PRUEBA = {
+  limpieza: [['Limpiando un baño con cloro, ¿qué nunca haces?', ['Abrir la ventana', 'Mezclar el cloro con amoníaco u otros limpiadores', 'Usar guantes']], ['¿En qué orden limpias un cuarto?', ['De arriba hacia abajo: primero el polvo de lo alto y al final el piso', 'Primero el piso y después el polvo de arriba', 'Da igual el orden']], ['Un mueble de madera se limpia con…', ['Agua con cloro', 'Esponja de alambre', 'Un paño apenas húmedo y producto para madera']]],
+  mecanica: [['El carro no prende y las luces del tablero casi no encienden. Lo primero que revisas es…', ['El aceite', 'La batería y sus bornes', 'Los cauchos']], ['Antes de cambiarle el aceite al motor…', ['Revisas qué aceite y cuánto lleva ese motor', 'Le echas cualquier aceite que tengas', 'Lo haces con el motor encendido']], ['Para trabajar debajo del carro…', ['Basta con el gato', 'Te metes rápido sin apoyo', 'Usas el gato y además burros o soportes firmes']]],
+  ninera: [['Un niño de 2 años se atraganta y no puede toser ni llorar. ¿Qué haces?', ['Le das agua', 'Le haces la maniobra de primeros auxilios para atragantamiento y pides ayuda', 'Lo acuestas a dormir']], ['Los productos de limpieza y las medicinas de la casa…', ['Se guardan fuera del alcance de los niños', 'Se dejan en el piso', 'Da igual dónde estén']], ['Si el niño tiene fiebre alta mientras lo cuidas…', ['Le das cualquier medicina que encuentres', 'No le dices nada a nadie', 'Avisas a los padres de inmediato y sigues lo que te digan']]],
+  cuidadora: [['Para que una persona mayor no se caiga en casa…', ['La dejas caminar sola de noche a oscuras', 'Quitas alfombras sueltas, dejas luz de noche y la acompañas al baño', 'Le pides que no camine nunca']], ['Las medicinas de la persona que cuidas…', ['Se dan solo como indicó su familia o su médico, a su hora', 'Se dan cuando tú creas', 'Se duplican si se olvidó una']], ['Si la persona se cae y se queja de un dolor fuerte en la cadera…', ['La levantas rápido de un jalón', 'La dejas así sin avisar', 'No la levantas a la fuerza, la abrigas y llamas a la familia y a emergencias']]],
   electricidad: [['Antes de cambiar un breaker, ¿qué haces primero?', ['Trabajo con cuidado con la corriente puesta', 'Bajo el principal y compruebo que no hay corriente', 'Mojo el tablero para enfriarlo']], ['Un breaker que salta cada vez que prenden el aire suele indicar…', ['Sobrecarga o breaker de menor capacidad', 'Que el aire está muy frío', 'Que falta pintar el tablero']], ['¿Con qué compruebas si un cable tiene tensión?', ['Con una linterna', 'Tocándolo con el dedo', 'Con multímetro o probador de tensión']]],
   tomacorrientes: [['En una instalación de 110 V, el cable de tierra suele ser…', ['Rojo', 'Verde o desnudo', 'Azul']], ['Un tomacorriente que echa chispas al enchufar suele tener…', ['Contactos flojos o quemados', 'Demasiada pintura', 'Exceso de tierra']], ['Antes de abrir un tomacorriente debes…', ['Desenchufar la nevera', 'Nada, es poco voltaje', 'Cortar la corriente de ese circuito']]],
   lavadoras: [['La lavadora llena pero no centrifuga. Una causa común es…', ['Poco jabón', 'Correa, motor o sensor de la tapa', 'Agua muy fría']], ['Si no bota el agua, primero revisas…', ['La bomba de desagüe y el filtro', 'El enchufe del televisor', 'La tapa del jabón']], ['Antes de abrir una lavadora…', ['La pones a centrifugar', 'La llenas de agua', 'La desenchufas y cierras el agua']]],
@@ -893,3 +902,6 @@ function enlazar(ruta, param) {
 }
 
 iniciar();
+
+/* Service worker: permite instalar VistoBueno como app (y empaquetarla para Google Play). */
+if ('serviceWorker' in navigator && location.protocol === 'https:') window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));

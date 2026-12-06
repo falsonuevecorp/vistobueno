@@ -1,21 +1,20 @@
 {
- "name": "VistoBueno",
+ "id": "/app/",
+ "name": "VistoBueno · Profesionales revisados en Caracas",
  "short_name": "VistoBueno",
- "start_url": "./",
+ "description": "Contrata profesionales revisados en Caracas. Pagas a VistoBueno, guardamos tu dinero y el profesional cobra solo cuando das tu visto bueno.",
+ "start_url": "/app/#/",
+ "scope": "/app/",
  "display": "standalone",
+ "orientation": "portrait",
  "background_color": "#0b0d0c",
  "theme_color": "#0b0d0c",
  "lang": "es",
+ "dir": "ltr",
+ "categories": ["lifestyle", "business", "utilities"],
  "icons": [
-  {
-   "src": "icon-192.png",
-   "sizes": "192x192",
-   "type": "image/png"
-  },
-  {
-   "src": "icon-512.png",
-   "sizes": "512x512",
-   "type": "image/png"
-  }
+  { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+  { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
  ]
 }

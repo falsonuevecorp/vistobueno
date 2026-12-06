@@ -216,8 +216,8 @@ details summary{cursor:pointer;font-weight:600}
 .cx-ped-txt .cx-segs{max-width:150px}.cx-ped-txt .cx-segs i{height:4px}
 .cx-ped-der{display:flex;align-items:center;gap:4px;flex:none;align-self:flex-start;padding-top:2px}.cx-chev{width:18px;height:18px;color:var(--muted)}.cx-ped-txt .chip{align-self:flex-start;margin-top:7px}
 .cx-ped-der b{font-size:14px;font-variant-numeric:tabular-nums}.cx-ped-der .chip{font-size:11px;padding:4px 9px}
-.cx-serv{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
-.cx-serv a{display:flex;flex-direction:column;align-items:flex-start;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 12px;text-decoration:none;color:inherit;min-height:104px;transition:transform .15s ease,border-color .15s ease}
+.cx-serv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.cx-serv a{display:flex;flex-direction:row;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:14px 12px;text-decoration:none;color:inherit;min-height:64px;transition:transform .15s ease,border-color .15s ease}
 .cx-serv a:hover{border-color:var(--ink)}.cx-serv a:active{transform:scale(.97)}
 .cx-serv span{display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:var(--night);color:var(--check)}
 .cx-serv b{font-size:13px;line-height:1.2;font-weight:600}
@@ -248,7 +248,7 @@ details summary{cursor:pointer;font-weight:600}
 .cx-hist li:before{content:"";position:absolute;left:-25px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--card);border:2px solid var(--line)}
 .cx-hist li:first-child:before{background:var(--check);border-color:var(--check)}
 .cx-hist b{display:block;font-size:14px;font-weight:600}.cx-hist small{font-size:12px;color:var(--muted)}
-@media (min-width:720px){.cx-serv{grid-template-columns:repeat(6,minmax(0,1fr))}.cx-prot{grid-template-columns:repeat(3,1fr)}.cx-prot div{grid-template-columns:1fr}.cx-prot .ico{grid-row:auto;margin-bottom:8px}}
+@media (min-width:720px){.cx-serv{grid-template-columns:repeat(5,minmax(0,1fr))}.cx-prot{grid-template-columns:repeat(3,1fr)}.cx-prot div{grid-template-columns:1fr}.cx-prot .ico{grid-row:auto;margin-bottom:8px}}
 @media (prefers-reduced-motion:reduce){.cx-vivo:before,.cx-segs i.ya{animation:none}}
 .cx-ped-txt .chip{font-size:11px;padding:4px 9px}
 .cx-pedido .insignias{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 4px;padding:0}
@@ -266,8 +266,8 @@ details summary{cursor:pointer;font-weight:600}
 
 <script src="config.js?v=5"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js" integrity="sha384-WNkkpSDVun++lc5olg6hk3UJoG6WIndnfdfLtjOTYBJYWqroRMUETn46wGgXAmM5" crossorigin="anonymous"></script>
-<script src="store.js?v=12"></script>
-<script src="app.js?v=16"></script>
+<script src="store.js?v=13"></script>
+<script src="app.js?v=18"></script>
 
 </body>
 </html>

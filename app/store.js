@@ -11,6 +11,10 @@ const SERVICIOS = [
   { id: 'aires', nombre: 'Aire acondicionado', sugerido: 'Mantenimiento 20–40 $ · carga de gas 60–80 $ · instalación 180–350 $' },
   { id: 'plomeria', nombre: 'Plomería', sugerido: 'Grifería 20–30 $ · fuga 100–150 $' },
   { id: 'pintura', nombre: 'Pintura', sugerido: '20–25 $ por habitación (2,5–4 $/m²), materiales aparte' },
+  { id: 'limpieza', nombre: 'Limpieza del hogar', sugerido: '' },
+  { id: 'mecanica', nombre: 'Mecánica a domicilio', sugerido: '' },
+  { id: 'ninera', nombre: 'Niñera', sugerido: '' },
+  { id: 'cuidadora', nombre: 'Cuidado de adultos mayores', sugerido: '' },
 ];
 
 const ESTADOS = {
