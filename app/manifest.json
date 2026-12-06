@@ -1,8 +1,8 @@
 {
  "id": "/app/",
- "name": "VistoBueno · Profesionales revisados en Caracas",
+ "name": "VistoBueno · Profesionales revisados",
  "short_name": "VistoBueno",
- "description": "Contrata profesionales revisados en Caracas. Pagas a VistoBueno, guardamos tu dinero y el profesional cobra solo cuando das tu visto bueno.",
+ "description": "Contrata profesionales revisados. Pagas a VistoBueno, guardamos tu dinero y el profesional cobra solo cuando das tu visto bueno.",
  "start_url": "/app/#/",
  "scope": "/app/",
  "display": "standalone",
