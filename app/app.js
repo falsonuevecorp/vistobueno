@@ -216,7 +216,22 @@ function enlazarBienvenida() {
 /* ---------------- Mi cuenta: tablero de cliente y de profesional ---------------- */
 const DINERO_APARTADO = ['apartado', 'en_trabajo', 'terminado', 'reclamo'];
 const CERRADOS = ['finalizado', 'pagado', 'cancelado', 'devuelto'];
-const totalP = p => (+p.precio || 0) + (+p.materiales || 0);
+const totalP = p => (+p.precio || 0) + (+p.materiales || 0) + (+p.extra_monto || 0);
+const extraAbierto = p => !!(p.extra && ['pendiente', 'pago_reportado'].includes(p.extra.estado));
+/* v14: trabajo extra visto por el cliente. El precio nunca sube sin su visto bueno. */
+function tarjetaExtra(p) {
+  const x = p.extra;
+  if (!x || !['apartado', 'en_trabajo'].includes(p.estado)) return '';
+  if (x.estado === 'pendiente') return `<div class="card destacado"><h3>El técnico encontró algo más</h3>
+      <p class="nota">“${esc(x.motivo)}”</p>${fotos(x.fotos)}
+      <dl class="dl"><dt>Trabajo extra</dt><dd>${dinero(x.monto)}</dd><dt>Ya apartado</dt><dd>${dinero(totalP(p))}</dd><dt>Nuevo total</dt><dd><b>${dinero(totalP(p) + (+x.monto))}</b></dd></dl>
+      <p>Si estás de acuerdo, paga solo la diferencia, <b>${dinero(x.monto)}</b>, por Pago Móvil (te mandamos los datos por WhatsApp) y escribe aquí la referencia. Queda apartada igual que lo demás.</p>
+      <form id="fextra" class="form row" data-monto="${esc(x.monto)}"><input id="xref" required placeholder="Referencia del Pago Móvil" inputmode="numeric"><button class="btn" type="submit">Acepto y ya pagué</button></form>
+      <button class="btn ghost" data-a="cliente_extra_rechaza">No, solo lo acordado</button>
+      <p class="fine">Si dices que no, el técnico hace lo acordado al precio acordado. El precio nunca sube sin tu visto bueno.</p></div>`;
+  if (x.estado === 'pago_reportado') return `<div class="card"><h3>Confirmando el pago del trabajo extra</h3><p class="muted">Referencia ${esc(x.ref || '')}. En cuanto lo veamos, queda apartado y el técnico sigue con el trabajo.</p></div>`;
+  return '';
+}
 const suma = (arr, f) => arr.reduce((s, x) => s + f(x), 0);
 const tile = (valor, titulo, sub = '') => `<div class="tile"><b>${valor}</b><span>${esc(titulo)}</span>${sub ? `<small>${esc(sub)}</small>` : ''}</div>`;
 const claseEstado = e => ['finalizado', 'pagado'].includes(e) ? 'ok' : ['propuesta', 'aceptado', 'terminado'].includes(e) ? 'accion' : ['cancelado', 'devuelto'].includes(e) ? 'apagado' : '';
@@ -326,7 +341,8 @@ const cxFila = p => {
 };
 
 function siguienteCliente(ps) {
-  const p = ['terminado', 'propuesta', 'aceptado', 'apartado', 'en_trabajo', 'reclamo', 'pago_reportado', 'pedido'].map(e => ps.find(x => x.estado === e)).find(Boolean);
+  const px = ps.find(x => x.extra && x.extra.estado === 'pendiente' && ['apartado', 'en_trabajo'].includes(x.estado));
+  const p = px || ['terminado', 'propuesta', 'aceptado', 'apartado', 'en_trabajo', 'reclamo', 'pago_reportado', 'pedido'].map(e => ps.find(x => x.estado === e)).find(Boolean);
   if (!p) return '';
   const quien = p.tecnico || 'el profesional';
   const T = {
@@ -339,7 +355,7 @@ function siguienteCliente(ps) {
     pago_reportado: ['Estamos confirmando tu pago', 'En cuanto lo veamos queda apartado y el profesional te escribe por WhatsApp.', 'Ver mi pedido'],
     pedido: ['Buscando a tu profesional', 'Un profesional verificado de tu zona te manda su precio y su día. Te avisamos por WhatsApp.', 'Ver mi pedido']
   }[p.estado];
-  const [titulo, texto, boton] = T;
+  const [titulo, texto, boton] = px ? ['Te piden un trabajo extra', `${quien[0].toUpperCase() + quien.slice(1)} encontró algo más: mira qué es y cuánto cuesta. Sin tu visto bueno, el precio no sube.`, 'Ver y responder'] : T;
   const i = PASO_DE[p.estado] || 0;
   return `<a class="cx-prox" href="#/p/${esc(p.token)}">
     <div class="cx-prox-top"><span class="cx-vivo">Lo próximo</span><small>Paso ${i + 1} de 6</small></div>
@@ -382,12 +398,12 @@ function resumenPro(d) {
   const cobrados = m.filter(p => ['finalizado', 'pagado'].includes(p.estado));
   const cuando = p => new Date(p.visto_final || p.pagado || p.terminado || p.creado);
   const delMes = (f, y, mm) => f.getMonth() === mm && f.getFullYear() === y;
-  const meses = [...Array(6)].map((_, i) => { const f = new Date(hoy.getFullYear(), hoy.getMonth() - 5 + i, 1); return { f, v: suma(cobrados.filter(p => delMes(cuando(p), f.getFullYear(), f.getMonth())), p => +p.precio || 0) }; });
-  const max = Math.max(1, ...meses.map(x => x.v)), total = suma(cobrados, p => +p.precio || 0);
+  const meses = [...Array(6)].map((_, i) => { const f = new Date(hoy.getFullYear(), hoy.getMonth() - 5 + i, 1); return { f, v: suma(cobrados.filter(p => delMes(cuando(p), f.getFullYear(), f.getMonth())), p => (+p.precio || 0) + (+p.extra_monto || 0)) }; });
+  const max = Math.max(1, ...meses.map(x => x.v)), total = suma(cobrados, p => (+p.precio || 0) + (+p.extra_monto || 0));
   const enviadas = m.filter(p => p.estado !== 'pedido').length, aceptadas = m.filter(p => !['pedido', 'propuesta', 'cancelado'].includes(p.estado)).length;
   return `<div class="tiles">
     ${tile(dinero(meses[5].v), 'Ganaste este mes', 'Sin comisión de servicio: toda la ganancia es tuya')}
-    ${tile(dinero(suma(m.filter(p => DINERO_APARTADO.includes(p.estado)), p => +p.precio || 0)), 'Por cobrar', 'El cliente ya pagó: es tuyo al terminar')}
+    ${tile(dinero(suma(m.filter(p => DINERO_APARTADO.includes(p.estado)), p => (+p.precio || 0) + (+p.extra_monto || 0))), 'Por cobrar', 'El cliente ya pagó: es tuyo al terminar')}
     ${tile(t.trabajos || 0, 'Trabajos hechos')}
     ${tile(t.nota ? (+t.nota).toLocaleString('es-VE') + ' ★' : '—', 'Tu nota', t.nota ? 'De clientes que ya pagaron' : 'Llega con tu primer trabajo')}</div>
     ${enviadas ? `<p class="fine">Propuestas aceptadas: ${aceptadas} de ${enviadas}</p>` : ''}
@@ -482,14 +498,14 @@ function tarjetaTecnico(t) {
 async function vistaPedido(tk) {
   const p = await store.vb('ver_pedido', { token: tk });
   if (store.modo === 'demo') ultimo.set(tk);
-  const total = (+p.precio || 0) + (+p.materiales || 0);
+  const total = totalP(p);
   let accion = '';
   switch (p.estado) {
     case 'pedido': accion = `<div class="card"><h3>Estamos buscando técnico</h3><p class="muted">Un técnico verificado de tu zona te mandará su propuesta (precio y día). Te avisamos por WhatsApp.</p><button class="btn ghost" data-a="cliente_cancela">Cancelar pedido</button></div>`; break;
     case 'propuesta': accion = `<div class="card destacado"><h3>Tienes una propuesta</h3>${tarjetaTecnico(p.tecnico)}${insignias(p.tecnico && p.tecnico.controles)}
       <dl class="dl"><dt>Trabajo</dt><dd>${esc(srv(p.servicio))}</dd><dt>Día</dt><dd>${esc(p.dia)}</dd><dt>Precio del técnico</dt><dd>${dinero(p.precio)}</dd>${p.materiales ? `<dt>Materiales</dt><dd>${dinero(p.materiales)}</dd>` : ''}<dt>Total</dt><dd><b>${dinero(total)}</b></dd><dt>Comisión de servicio</dt><dd>0 $ (por el lanzamiento)</dd></dl>
       ${p.nota_tecnico ? `<p class="nota">“${esc(p.nota_tecnico)}”</p>` : ''}
-      <button class="btn big" data-a="cliente_acepta">✓✓ Dar visto bueno para empezar</button>
+      <button class="btn big" data-a="cliente_acepta" data-total="${esc(total)}" data-dia="${esc(p.dia || '')}">✓✓ Dar visto bueno para empezar</button>
       <button class="btn ghost" data-a="cliente_rechaza">Prefiero otra propuesta</button></div>`; break;
     case 'aceptado': accion = `<div class="card destacado"><h3>Paga para apartar el trabajo</h3><p>Te mandamos por WhatsApp los datos del Pago Móvil. Paga <b>${dinero(total)}</b> y escribe aquí la referencia.</p>
       <form id="fpago" class="form row"><input id="ref" required placeholder="Referencia del Pago Móvil" inputmode="numeric"><button class="btn" type="submit">Ya pagué</button></form>
@@ -511,6 +527,7 @@ async function vistaPedido(tk) {
     case 'devuelto': accion = `<div class="card"><h3>Te devolvimos tu dinero</h3><p class="muted">Lamentamos que no se hiciera. Puedes pedir de nuevo cuando quieras.</p><a class="btn" href="#/pedir">Pedir de nuevo</a></div>`; break;
     case 'cancelado': accion = `<div class="card"><h3>Pedido cancelado</h3><a class="btn" href="#/pedir">Pedir otro arreglo</a></div>`; break;
   }
+  accion = tarjetaExtra(p) + accion;
   const i = PASO_DE[p.estado];
   return cabecera() + `<main class="wrap narrow cx cx-pedido">
     <a class="cx-volver" href="#/mis">${ico('atras')} Mis arreglos</a>
@@ -529,18 +546,18 @@ async function vistaTecnico(tt) {
   const d = await store.vb('tecnico_panel', { ttoken: tt });
   const t = d.tecnico;
   const tarjeta = p => {
-    const total = (+p.precio || 0) + (+p.materiales || 0);
+    const total = totalP(p);
     let act = '';
     if (p.estado === 'pedido') act = formPropuesta(p);
-    else if (p.estado === 'propuesta') act = `<p class="muted">Esperando el visto bueno del cliente.</p>`;
+    else if (p.estado === 'propuesta') act = `<p class="muted">Esperando el visto bueno del cliente: ${dinero(total)} · ${esc(p.dia)}.</p><details class="reclamo"><summary>Cambiar mi propuesta</summary>${formPropuesta(p, true)}</details>`;
     else if (['aceptado', 'pago_reportado'].includes(p.estado)) act = `<p class="muted">El cliente aceptó. Esperando que su pago quede apartado.</p>`;
     else if (p.estado === 'apartado') act = `<p class="ok">✓ Pago apartado (${dinero(total)}). Cliente: ${esc(p.cliente_nombre)} · ${esc(p.cliente_tel)}</p>${p.codigo ? `<div class="codigo"><small>Código de puerta</small><b>${esc(p.codigo)}</b><p>Díselo al cliente al llegar: así sabe que eres tú.</p></div>` : ''}
-      <form class="form" data-f="tecnico_inicio" data-id="${esc(p.id)}"><label>${CUIDADO.includes(p.servicio) ? 'Al llegar, una foto de la entrada de la casa (nunca de los niños ni de la persona que cuidas)' : 'Al llegar, fotos de antes'}<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Empezar el trabajo</button></form>`;
+      ${extraTecnico(p)}<form class="form" data-f="tecnico_inicio" data-id="${esc(p.id)}"><label>${CUIDADO.includes(p.servicio) ? 'Al llegar, una foto de la entrada de la casa (nunca de los niños ni de la persona que cuidas)' : 'Al llegar, fotos de antes'}<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Empezar el trabajo</button></form>`;
     else if (['en_trabajo', 'reclamo'].includes(p.estado)) act = `${p.estado === 'reclamo' ? `<p class="warn">Reclamo: “${esc(p.reclamo)}”. Vuelve sin costo y sube fotos nuevas.</p>` : ''}
-      <form class="form" data-f="tecnico_termina" data-id="${esc(p.id)}"><label>${CUIDADO.includes(p.servicio) ? 'Al terminar, una foto de cómo queda la casa (nunca de los niños ni de la persona que cuidas)' : 'Fotos del trabajo terminado'}<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Terminé: mandar fotos al cliente</button></form>`;
+      ${p.estado === 'en_trabajo' ? extraTecnico(p) : ''}${extraAbierto(p) ? '' : `<form class="form" data-f="tecnico_termina" data-id="${esc(p.id)}"><label>${CUIDADO.includes(p.servicio) ? 'Al terminar, una foto de cómo queda la casa (nunca de los niños ni de la persona que cuidas)' : 'Fotos del trabajo terminado'}<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Terminé: mandar fotos al cliente</button></form>`}`;
     else if (p.estado === 'terminado') act = `<p class="muted">Esperando el visto bueno final (máximo 72 horas).</p>`;
-    else if (p.estado === 'finalizado') act = `<p class="ok">✓✓ Visto bueno final. Te pagamos hoy por ${esc(t.cobro || 'Pago Móvil')}: ${dinero(p.precio)}.</p>`;
-    else if (p.estado === 'pagado') act = `<p class="ok">✓✓ Cobrado: ${dinero(p.precio)}.</p>`;
+    else if (p.estado === 'finalizado') act = `<p class="ok">✓✓ Visto bueno final. Te pagamos hoy por ${esc(t.cobro || 'Pago Móvil')}: ${dinero((+p.precio || 0) + (+p.extra_monto || 0))}.</p>`;
+    else if (p.estado === 'pagado') act = `<p class="ok">✓✓ Cobrado: ${dinero((+p.precio || 0) + (+p.extra_monto || 0))}.</p>`;
     return `<div class="card"><p class="eyebrow">${esc(srv(p.servicio))} · ${esc(p.zona)} · ${esc(ESTADOS[p.estado])}</p><p>${esc(p.descripcion)}</p>${fotos(p.fotos_pedido)}${act}</div>`;
   };
   return cabecera(`<span class="toplink">Técnico</span>`) + `<main class="wrap narrow">
@@ -552,14 +569,31 @@ async function vistaTecnico(tt) {
     ${d.mios.length ? d.mios.slice().reverse().map(tarjeta).join('') : '<p class="muted">Todavía no tienes trabajos.</p>'}
   </main>`;
 }
-function formPropuesta(p) {
+function formPropuesta(p, editar) {
   const s = SERVICIOS.find(x => x.id === p.servicio);
+  const v = k => editar ? ` value="${esc(p[k] ?? '')}"` : '';
   return `<form class="form" data-f="tecnico_propuesta" data-id="${esc(p.id)}">
-    ${s && s.sugerido ? `<p class="sug">Valor normal del mercado: ${esc(s.sugerido)}</p>` : '<p class="sug">Pon un precio justo por el trabajo completo o por las horas acordadas.</p>'}
-    <div class="row"><label>Tu precio ($)<input name="precio" type="number" min="1" step="0.5" required></label><label>Materiales ($)<input name="materiales" type="number" min="0" step="0.5" value="0"></label></div>
-    <label>Día y hora<input name="dia" required placeholder="Ej.: jueves entre 9 y 11 am"></label>
-    <label>Nota para el cliente (opcional)<input name="nota" placeholder="Ej.: incluye limpieza del filtro"></label>
-    <button class="btn" type="submit">Mandar propuesta</button></form>`;
+    ${editar ? '<p class="sug">El cliente ve la propuesta nueva antes de aceptar. Después de que acepte, el precio ya no se cambia.</p>' : s && s.sugerido ? `<p class="sug">Valor normal del mercado: ${esc(s.sugerido)}</p>` : '<p class="sug">Pon un precio justo por el trabajo completo o por las horas acordadas.</p>'}
+    <div class="row"><label>Tu precio ($)<input name="precio" type="number" min="1" step="0.5" required${v('precio')}></label><label>Materiales ($)<input name="materiales" type="number" min="0" step="0.5"${editar ? v('materiales') : ' value="0"'}></label></div>
+    <label>Día y hora<input name="dia" required placeholder="Ej.: jueves entre 9 y 11 am"${v('dia')}></label>
+    <label>Nota para el cliente (opcional)<input name="nota" placeholder="Ej.: incluye limpieza del filtro"${editar ? ` value="${esc(p.nota_tecnico || '')}"` : ''}></label>
+    <button class="btn" type="submit">${editar ? 'Guardar cambios' : 'Mandar propuesta'}</button></form>`;
+}
+/* v14: el técnico pide trabajo extra; el cliente lo aprueba y paga la diferencia antes. */
+function extraTecnico(p) {
+  const x = p.extra || {};
+  let h = '';
+  if (x.estado === 'pendiente') h = `<p class="warn">Pediste un trabajo extra de ${dinero(x.monto)}: esperando que el cliente lo apruebe. Mientras tanto, sigue con lo acordado.</p><button class="btn sm ghost" data-tx="tecnico_extra_retira" data-id="${esc(p.id)}">Retirar el pedido de extra</button>`;
+  else if (x.estado === 'pago_reportado') h = `<p class="muted">El cliente aprobó el extra de ${dinero(x.monto)}. Estamos confirmando su pago: te avisamos para que lo hagas.</p>`;
+  else if (x.estado === 'apartado') h = `<p class="ok">✓ Extra aprobado y apartado: ${dinero(x.monto)}. Ya puedes hacerlo.</p>`;
+  else if (x.estado === 'rechazado') h = `<p class="muted">El cliente no aprobó el extra: haz lo acordado al precio acordado.</p>`;
+  if (!extraAbierto(p) && (+x.n || 0) < 3) h += `<details class="reclamo"><summary>Encontré algo más: pedir trabajo extra</summary><form class="form" data-f="tecnico_extra" data-id="${esc(p.id)}">
+    <label>¿Qué encontraste y qué hay que hacer?<textarea name="motivo" rows="3" required minlength="10" maxlength="400" placeholder="Ej.: el capacitor está inflado y hay que cambiarlo"></textarea></label>
+    <label>Cuánto cuesta el extra, materiales incluidos ($)<input name="monto" type="number" min="1" step="0.5" required></label>
+    <label>Foto de lo que encontraste<input type="file" accept="image/*" multiple capture="environment" required></label>
+    <button class="btn" type="submit">Mandar al cliente</button>
+    <p class="fine">El cliente lo aprueba y paga la diferencia antes de que lo hagas. Si dice que no, haces lo acordado. Tope de la prueba: 150 $ en total.</p></form></details>`;
+  return h;
 }
 
 /* ---------------- Perfil público ---------------- */
@@ -599,17 +633,18 @@ async function vistaAdmin() {
   const tec = id => d.tecnicos.find(t => t.id === id);
   const base = location.href.split('#')[0];
   const cuenta = e => d.pedidos.filter(p => p.estado === e).length;
-  const apartado = d.pedidos.filter(p => ['apartado', 'en_trabajo', 'terminado', 'reclamo', 'finalizado'].includes(p.estado)).reduce((s, p) => s + (+p.precio || 0) + (+p.materiales || 0), 0);
+  const apartado = d.pedidos.filter(p => ['apartado', 'en_trabajo', 'terminado', 'reclamo', 'finalizado'].includes(p.estado)).reduce((s, p) => s + totalP(p), 0);
   const fila = p => {
     const vencido = p.estado === 'terminado' && (Date.now() - Date.parse(p.terminado)) / 36e5 >= 72;
     const botones = [
       p.estado === 'pedido' ? `<select data-asignar="${esc(p.id)}"><option value="">Asignar técnico…</option>${d.tecnicos.filter(t => t.servicios.includes(p.servicio)).map(t => `<option value="${esc(t.id)}" ${p.tecnico_id === t.id ? 'selected' : ''}>${esc(t.nombre)}</option>`).join('')}</select>` : '',
       ['pago_reportado', 'aceptado'].includes(p.estado) ? `<button class="btn sm" data-ad="admin_confirmar_pago" data-id="${esc(p.id)}">Confirmar pago apartado</button>` : '',
+      p.extra && p.extra.estado === 'pago_reportado' ? `<button class="btn sm" data-ad="admin_confirmar_extra" data-id="${esc(p.id)}">Confirmar pago extra (${dinero(p.extra.monto)} · ref ${esc(p.extra.ref || '')})</button>` : '',
       (p.estado === 'finalizado' || vencido) ? `<button class="btn sm" data-ad="admin_pagar_tecnico" data-id="${esc(p.id)}">Pagué al técnico</button>` : '',
       ['apartado', 'en_trabajo', 'terminado', 'reclamo', 'pago_reportado'].includes(p.estado) ? `<button class="btn sm ghost" data-ad="admin_devolver" data-id="${esc(p.id)}">Devolver al cliente</button>` : '',
     ].join('');
     return `<div class="card fila"><div class="fhead"><b>${esc(srv(p.servicio))}</b> · ${esc(p.zona)} <span class="estado e-${esc(p.estado)}">${esc(ESTADOS[p.estado])}${vencido ? ' · 72 h cumplidas' : ''}</span></div>
-      <p class="muted">${esc(p.cliente_nombre)} · ${esc(p.cliente_tel)} · ${fecha(p.creado)}${p.tecnico_id ? ' · ' + esc((tec(p.tecnico_id) || {}).nombre || '') : ''}${p.precio ? ' · ' + dinero((+p.precio) + (+p.materiales || 0)) : ''}${p.pago_ref ? ' · ref ' + esc(p.pago_ref) : ''}</p>
+      <p class="muted">${esc(p.cliente_nombre)} · ${esc(p.cliente_tel)} · ${fecha(p.creado)}${p.tecnico_id ? ' · ' + esc((tec(p.tecnico_id) || {}).nombre || '') : ''}${p.precio ? ' · ' + dinero(totalP(p)) + (+p.extra_monto ? ' (con ' + dinero(p.extra_monto) + ' de extra)' : '') : ''}${p.extra && p.extra.estado === 'pendiente' ? ' · extra de ' + dinero(p.extra.monto) + ' esperando al cliente' : ''}${p.pago_ref ? ' · ref ' + esc(p.pago_ref) : ''}</p>
       <div class="acciones">${botones}${waBtn(p.cliente_tel, msgCliente(p), 'WhatsApp al cliente')}${p.tecnico_id && tec(p.tecnico_id) ? waBtn(tec(p.tecnico_id).telefono, msgTecnico(p, tec(p.tecnico_id)), 'WhatsApp al técnico') : ''}${p.estado === 'pedido' && !p.tecnico_id ? d.tecnicos.filter(t => t.verificado && t.servicios.includes(p.servicio)).map(t => waBtn(t.telefono, msgTecnico(p, t), 'Avisar a ' + t.nombre.split(' ')[0])).join('') : ''}<button class="btn sm ghost" data-copiar="${esc(base + '#/p/' + p.token)}">Copiar enlace del cliente</button></div></div>`;
   };
   return cabecera(`<span class="toplink">Panel</span>`) + `<main class="wrap">
@@ -877,7 +912,16 @@ function enlazar(ruta, param) {
       if (r) { if (store.modo === 'demo') ultimo.set(r.token); location.hash = '#/p/' + r.token; }
     };
   }
-  document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => { b.disabled = true; await hacer(b.dataset.a, { token: param }, () => render()); b.disabled = false; });
+  document.querySelectorAll('[data-a]').forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    const args = { token: param };
+    if (b.dataset.total != null) Object.assign(args, { total: +b.dataset.total, dia: b.dataset.dia });
+    const r = await hacer(b.dataset.a, args, () => render());
+    if (r === null && b.dataset.total != null) render(); // el técnico cambió la propuesta: se muestra la nueva
+    b.disabled = false;
+  });
+  const fx = $('#fextra'); if (fx) fx.onsubmit = async e => { e.preventDefault(); const r = await hacer('cliente_extra_acepta', { token: param, monto: +fx.dataset.monto, referencia: $('#xref').value.trim() }, () => render()); if (r === null) render(); };
+  document.querySelectorAll('[data-tx]').forEach(b => b.onclick = async () => { b.disabled = true; await hacer(b.dataset.tx, { ttoken: param, pedido_id: b.dataset.id }, () => render()); b.disabled = false; });
   const fp = $('#fpago'); if (fp) fp.onsubmit = async e => { e.preventDefault(); await hacer('cliente_pago', { token: param, referencia: $('#ref').value.trim() }, () => render()); };
   const fr = $('#freclamo'); if (fr) fr.onsubmit = async e => { e.preventDefault(); await hacer('cliente_reclamo', { token: param, texto: $('#rtexto').value.trim() }, () => render()); };
   const fs = $('#fresena');
@@ -891,7 +935,10 @@ function enlazar(ruta, param) {
     const b = fm.querySelector('button'); b.disabled = true;
     const args = { ttoken: param, pedido_id: fm.dataset.id };
     if (fm.dataset.f === 'tecnico_propuesta') Object.assign(args, { precio: fm.precio.value, materiales: fm.materiales.value, dia: fm.dia.value.trim(), nota: fm.nota.value.trim() });
-    else { b.textContent = 'Subiendo fotos…'; args.fotos = await leerFotos(fm.querySelector('input[type=file]')); }
+    else {
+      if (fm.dataset.f === 'tecnico_extra') Object.assign(args, { motivo: fm.motivo.value.trim(), monto: fm.monto.value });
+      b.textContent = 'Subiendo fotos…'; args.fotos = await leerFotos(fm.querySelector('input[type=file]'));
+    }
     await hacer(fm.dataset.f, args, () => { aviso('Listo ✓', 'ok'); render(); });
     b.disabled = false;
   });

@@ -70,9 +70,11 @@ function aplicar(db, accion, a) {
       return { id: p.id, token: p.token };
     }
     case 'ver_pedido': { const p = PT(a.token); if (!p) err('No encontramos ese pedido.'); return vistaCliente(p); }
-    case 'cliente_acepta': { const p = PT(a.token); if (!p || p.estado !== 'propuesta') err('Esta propuesta ya no se puede aceptar.'); p.estado = 'aceptado'; p.aceptado = ahora(); hist(p, 'Visto bueno para empezar'); return vistaCliente(p); }
+    case 'cliente_acepta': { const p = PT(a.token); if (!p || p.estado !== 'propuesta') err('Esta propuesta ya no se puede aceptar.'); if (('total' in a && +a.total !== (+p.precio || 0) + (+p.materiales || 0)) || ('dia' in a && a.dia !== p.dia)) err('El técnico acaba de cambiar su propuesta: revísala antes de dar tu visto bueno.'); p.estado = 'aceptado'; p.aceptado = ahora(); hist(p, 'Visto bueno para empezar'); return vistaCliente(p); }
     case 'cliente_rechaza': { const p = PT(a.token); if (!p || p.estado !== 'propuesta') err('Esta propuesta ya no está abierta.'); p.estado = 'pedido'; p.precio = null; p.dia = null; p.materiales = null; p.tecnico_id = null; hist(p, 'Propuesta rechazada: buscamos otro técnico'); return vistaCliente(p); }
     case 'cliente_pago': { const p = PT(a.token); if (!p || p.estado !== 'aceptado') err('Todavía no toca pagar.'); if (!a.referencia) err('Escribe la referencia del Pago Móvil.'); p.estado = 'pago_reportado'; p.pago_ref = a.referencia; hist(p, 'Cliente reportó su pago'); return vistaCliente(p); }
+    case 'cliente_extra_acepta': { const p = PT(a.token); if (!p || !p.extra || p.extra.estado !== 'pendiente' || !['apartado', 'en_trabajo'].includes(p.estado)) err('No hay trabajo extra por aprobar.'); if (!a.referencia) err('Escribe la referencia del Pago Móvil.'); Object.assign(p.extra, { estado: 'pago_reportado', ref: a.referencia }); hist(p, `Trabajo extra aprobado: cliente reportó el pago de ${p.extra.monto} $`); return vistaCliente(p); }
+    case 'cliente_extra_rechaza': { const p = PT(a.token); if (!p || !p.extra || p.extra.estado !== 'pendiente') err('No hay trabajo extra por responder.'); p.extra.estado = 'rechazado'; hist(p, 'Trabajo extra no aprobado: se hace lo acordado'); return vistaCliente(p); }
     case 'cliente_visto_final': { const p = PT(a.token); if (!p || !['terminado', 'reclamo'].includes(p.estado)) err('El trabajo todavía no está terminado.'); p.estado = 'finalizado'; p.visto_final = ahora(); hist(p, 'Visto bueno final ✓✓'); return vistaCliente(p); }
     case 'cliente_reclamo': { const p = PT(a.token); if (!p || p.estado !== 'terminado') err('Solo se reclama un trabajo terminado.'); if (!a.texto) err('Cuéntanos qué quedó mal.'); p.estado = 'reclamo'; p.reclamo = a.texto; hist(p, 'Reclamo: ' + a.texto); return vistaCliente(p); }
     case 'cliente_cancela': { const p = PT(a.token); if (!p || !['pedido', 'propuesta', 'aceptado'].includes(p.estado)) err('Ya no se puede cancelar desde aquí: escríbenos.'); p.estado = 'cancelado'; hist(p, 'Cancelado por el cliente'); return vistaCliente(p); }
@@ -98,14 +100,23 @@ function aplicar(db, accion, a) {
     }
     case 'tecnico_propuesta': {
       const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p) err('Pedido no encontrado.');
-      if (p.estado !== 'pedido' || (p.tecnico_id && p.tecnico_id !== t.id)) err('Este pedido ya tiene propuesta.');
+      if (!((p.estado === 'pedido' && (!p.tecnico_id || p.tecnico_id === t.id)) || (p.estado === 'propuesta' && p.tecnico_id === t.id))) err('Esta propuesta ya no se puede cambiar: el cliente ya la aceptó o la tomó otro técnico.');
       const precio = +a.precio; if (!(precio > 0)) err('Pon tu precio.'); if (precio + (+a.materiales || 0) > TOPE_TEST) err(`En la prueba el tope es ${TOPE_TEST} $ por trabajo, materiales incluidos.`);
       if (!a.dia) err('Pon el día y la hora.');
       Object.assign(p, { tecnico_id: t.id, precio, materiales: +a.materiales || 0, dia: a.dia, nota_tecnico: a.nota || '', estado: 'propuesta' }); hist(p, `Propuesta: ${precio} $ · ${a.dia}`);
       return { ok: true };
     }
     case 'tecnico_inicio': { const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p || p.tecnico_id !== t.id || p.estado !== 'apartado') err('Solo se empieza con el pago apartado.'); if (!(a.fotos || []).length) err('Sube al menos una foto de antes.'); p.fotos_antes = a.fotos; p.estado = 'en_trabajo'; p.inicio = ahora(); hist(p, 'Trabajo iniciado (fotos de antes)'); return { ok: true }; }
-    case 'tecnico_termina': { const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p || p.tecnico_id !== t.id || !['en_trabajo', 'reclamo'].includes(p.estado)) err('Este trabajo no está en curso.'); if (!(a.fotos || []).length) err('Sube al menos una foto del trabajo terminado.'); p.fotos_despues = a.fotos; p.estado = 'terminado'; p.terminado = ahora(); hist(p, 'Trabajo terminado (fotos de después)'); return { ok: true }; }
+    case 'tecnico_extra': {
+      const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p || p.tecnico_id !== t.id || !['apartado', 'en_trabajo'].includes(p.estado)) err('Solo se pide trabajo extra con el pago apartado y antes de terminar.');
+      const x = p.extra || {}; if (['pendiente', 'pago_reportado'].includes(x.estado)) err('Ya hay un trabajo extra esperando respuesta.'); if ((x.n || 0) >= 3) err('Máximo 3 pedidos de trabajo extra por trabajo: escríbenos.');
+      const monto = +a.monto; if (!(monto > 0)) err('Pon cuánto cuesta el trabajo extra.');
+      if ((+p.precio || 0) + (+p.materiales || 0) + (+p.extra_monto || 0) + monto > TOPE_TEST) err(`En la prueba el tope es ${TOPE_TEST} $ por trabajo, contando el extra.`);
+      if ((a.motivo || '').trim().length < 10) err('Explica al cliente qué encontraste y qué hay que hacer.'); if (!(a.fotos || []).length) err('Sube al menos una foto de lo que encontraste.');
+      p.extra = { n: (x.n || 0) + 1, monto, motivo: a.motivo.trim(), fotos: a.fotos, estado: 'pendiente', t: ahora() }; hist(p, `El técnico pide trabajo extra: ${monto} $`); return { ok: true };
+    }
+    case 'tecnico_extra_retira': { const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p || p.tecnico_id !== t.id || !p.extra || p.extra.estado !== 'pendiente') err('No hay trabajo extra pendiente.'); p.extra.estado = 'retirado'; hist(p, 'El técnico retiró el trabajo extra'); return { ok: true }; }
+    case 'tecnico_termina': { const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p || p.tecnico_id !== t.id || !['en_trabajo', 'reclamo'].includes(p.estado)) err('Este trabajo no está en curso.'); if (p.extra && ['pendiente', 'pago_reportado'].includes(p.extra.estado)) err('Espera a que se resuelva el trabajo extra antes de terminar.'); if (!(a.fotos || []).length) err('Sube al menos una foto del trabajo terminado.'); p.fotos_despues = a.fotos; p.estado = 'terminado'; p.terminado = ahora(); hist(p, 'Trabajo terminado (fotos de después)'); return { ok: true }; }
     case 'tecnico_resena': {
       const t = T(a.ttoken); const p = P(a.pedido_id); if (!t || !p || p.tecnico_id !== t.id || !['finalizado', 'pagado'].includes(p.estado)) err('Todavía no puedes reseñar este trabajo.');
       if (db.resenas.some(r => r.pedido_id === p.id && r.de === 'tecnico')) err('Ya reseñaste a este cliente.');
@@ -178,6 +189,7 @@ function aplicar(db, accion, a) {
     }
     case 'admin_asignar': { const p = P(a.pedido_id); if (!p || p.estado !== 'pedido') err('Solo se asigna un pedido sin propuesta.'); p.tecnico_id = a.tecnico_id || null; hist(p, 'Asignado a un técnico'); return p; }
     case 'admin_confirmar_pago': { const p = P(a.pedido_id); if (!p || !['pago_reportado', 'aceptado'].includes(p.estado)) err('No hay pago por confirmar.'); p.estado = 'apartado'; p.apartado = ahora(); p.codigo = String(1000 + (crypto.getRandomValues(new Uint16Array(1))[0] % 9000)); hist(p, 'Pago confirmado y apartado'); return p; }
+    case 'admin_confirmar_extra': { const p = P(a.pedido_id); if (!p || !p.extra || p.extra.estado !== 'pago_reportado') err('No hay pago de trabajo extra por confirmar.'); p.extra_monto = (+p.extra_monto || 0) + (+p.extra.monto); p.extra.estado = 'apartado'; hist(p, 'Pago del trabajo extra confirmado y apartado'); return p; }
     case 'admin_pagar_tecnico': {
       const p = P(a.pedido_id); if (!p) err('No existe.');
       const vencido = p.estado === 'terminado' && (Date.now() - Date.parse(p.terminado)) / 36e5 >= HORAS_LIBERACION;
