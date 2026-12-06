@@ -229,6 +229,7 @@ class LocalStore {
   async cuenta() { let p = {}; try { p = JSON.parse(localStorage.getItem('vb-demo-perfil')) || {}; } catch (e) {} return { email: 'demo@vistobueno', llave: true, nombre: p.nombre || '', rol: p.rol || '' }; }
   async perfil(datos) { try { localStorage.setItem('vb-demo-perfil', JSON.stringify(datos)); } catch (e) {} }
   async soporteLlave() { return false; }
+  async asistente(m) { await new Promise(r => setTimeout(r, 700)); return 'Esto es la demostración: en la app real te respondo con los datos de tus pedidos. Para una persona, escribe a soporte@tuvistobueno.com.'; }
   reiniciar() { try { localStorage.removeItem(this.key); } catch (e) {} this._mem = null; }
 }
 
@@ -297,6 +298,14 @@ class SupabaseStore {
 
   /* Cuentas de clientes y técnicos (05/12/2026): se entra con un código de 6 números al correo
      y después se sugiere Face ID o huella (llave de acceso). */
+  async asistente(mensajes) {
+    const { data, error } = await this.sb.functions.invoke('asistente', { body: { mensajes } });
+    if (error) {
+      let msg = ''; try { msg = (await error.context.json()).error; } catch (e) {}
+      throw new Error(msg || 'No pude responder ahora. Escríbenos a soporte@tuvistobueno.com.');
+    }
+    return data.respuesta;
+  }
   async cuenta() {
     const { data } = await this.sb.auth.getSession();
     const u = data.session && data.session.user;

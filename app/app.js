@@ -226,6 +226,9 @@ const proximo = (href, titulo, texto, boton) => `<a class="card destacado siguie
 
 /* ---------------- Panel del cliente (diseño v2) ---------------- */
 const IC = {
+  chat: '<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v8a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4h0A1.5 1.5 0 0 1 4 14.5v-9z"/><path d="M8.5 8.5h7M8.5 11.5h4.5"/>',
+  enviar: '<path d="M4 12 20 4l-5 16-3.5-6.5L4 12z"/>',
+  cerrar: '<path d="M6 6l12 12M18 6 6 18"/>',
   electricidad: '<path d="M13 2 4.5 13.5H11L10 22l8.5-11.5H12L13 2z"/>',
   tomacorrientes: '<path d="M8 3v5M16 3v5M5.5 8h13v3.5a6.5 6.5 0 0 1-13 0V8zM12 18v3.5"/>',
   lavadoras: '<rect x="4" y="2.5" width="16" height="19" rx="3"/><circle cx="12" cy="13.5" r="4.2"/><path d="M7.5 6h.01M10.5 6h.01"/>',
@@ -262,7 +265,58 @@ const cxProteccion = () => `<div class="cx-prot">
 const cxNav = activo => `<nav class="cx-nav" aria-label="Menú">
   <a href="#/mis" class="${activo === 'mis' ? 'on' : ''}">${ico('casa')}<span>Inicio</span></a>
   <a href="#/pedir" class="cx-nav-pedir">${ico('mas')}<span>Pedir</span></a>
+  <button type="button" data-chat>${ico('chat')}<span>Ayuda</span></button>
   <a href="#/mis" data-ir="cx-cuenta" class="${activo === 'cuenta' ? 'on' : ''}">${ico('yo')}<span>Mi cuenta</span></a></nav>`;
+
+/* Asistente con IA: solo para personas con cuenta (el panel ya exige entrar). La conversación vive en esta pestaña. */
+const CHAT_KEY = 'vb-chat';
+const chatLeer = () => { try { return JSON.parse(sessionStorage.getItem(CHAT_KEY)) || []; } catch (e) { return []; } };
+const chatGuardar = m => { try { sessionStorage.setItem(CHAT_KEY, JSON.stringify(m.slice(-30))); } catch (e) {} };
+const chatTexto = t => esc(t).replace(/soporte@tuvistobueno\.com/g, '<a href="mailto:soporte@tuvistobueno.com">soporte@tuvistobueno.com</a>').replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\n/g, '<br>');
+const CHAT_SUGERENCIAS = ['¿Cómo va mi pedido?', '¿Cuándo se le paga al profesional?', '¿Y si el trabajo queda mal?', '¿Cómo pago?'];
+function abrirChat() {
+  let caja = document.getElementById('cxchat');
+  if (!caja) {
+    caja = document.createElement('div');
+    caja.id = 'cxchat';
+    caja.innerHTML = `<div class="cxc-fondo" data-cerrar></div>
+      <section class="cxc" role="dialog" aria-modal="true" aria-label="Asistente de VistoBueno">
+        <header class="cxc-top"><span class="cxc-av">${ico('chat')}</span><div><b>Asistente VistoBueno</b><small>Te responde al momento, con los datos de tus pedidos</small></div><button type="button" class="cxc-x" data-cerrar aria-label="Cerrar">${ico('cerrar')}</button></header>
+        <div class="cxc-msgs" id="cxc-msgs" aria-live="polite"></div>
+        <div class="cxc-sug" id="cxc-sug"></div>
+        <form class="cxc-form" id="cxc-form"><input id="cxc-in" maxlength="800" autocomplete="off" placeholder="Escribe tu pregunta…" aria-label="Tu pregunta"><button type="submit" aria-label="Enviar">${ico('enviar')}</button></form>
+      </section>`;
+    document.body.appendChild(caja);
+    caja.querySelectorAll('[data-cerrar]').forEach(b => b.onclick = cerrarChat);
+    caja.addEventListener('keydown', e => { if (e.key === 'Escape') cerrarChat(); });
+    $('#cxc-form').onsubmit = e => { e.preventDefault(); chatEnviar($('#cxc-in').value); };
+  }
+  chatPintar();
+  caja.classList.add('on');
+  document.documentElement.classList.add('cxc-abierto');
+  setTimeout(() => { const i = $('#cxc-in'); if (i && matchMedia('(min-width:720px)').matches) i.focus(); }, 250);
+}
+function cerrarChat() { const c = document.getElementById('cxchat'); if (c) c.classList.remove('on'); document.documentElement.classList.remove('cxc-abierto'); }
+function chatPintar(pensando) {
+  const m = chatLeer(), box = $('#cxc-msgs'); if (!box) return;
+  const hola = `Hola${primerNombre() ? ', ' + esc(primerNombre()) : ''}. Soy el asistente de VistoBueno: pregúntame por tus pedidos, pagos, la garantía o cómo funciona.`;
+  box.innerHTML = `<p class="cxc-b ia">${hola}</p>` + m.map(x => `<p class="cxc-b ${x.rol === 'cliente' ? 'yo' : 'ia'}">${chatTexto(x.texto)}</p>`).join('') + (pensando ? '<p class="cxc-b ia cxc-pens"><i></i><i></i><i></i></p>' : '');
+  $('#cxc-sug').innerHTML = m.length ? '' : CHAT_SUGERENCIAS.map(t => `<button type="button">${esc(t)}</button>`).join('');
+  $('#cxc-sug').querySelectorAll('button').forEach(b => b.onclick = () => chatEnviar(b.textContent));
+  box.scrollTop = box.scrollHeight;
+}
+let chatOcupado = false;
+async function chatEnviar(texto) {
+  texto = String(texto || '').trim().slice(0, 800);
+  if (!texto || chatOcupado) return;
+  chatOcupado = true;
+  const m = chatLeer(); m.push({ rol: 'cliente', texto }); chatGuardar(m);
+  $('#cxc-in').value = ''; chatPintar(true);
+  let r;
+  try { r = await store.asistente(m.slice(-12)); } catch (e) { r = e.message || 'No pude responder ahora. Escríbenos a soporte@tuvistobueno.com.'; }
+  m.push({ rol: 'asistente', texto: r }); chatGuardar(m);
+  chatOcupado = false; chatPintar();
+}
 const cxFila = p => {
   const tot = totalP(p);
   return `<a class="cx-ped" href="#/p/${esc(p.token)}">
@@ -801,6 +855,7 @@ async function autoVerificar(t, avisar) {
 
 /* ---------------- Eventos ---------------- */
 function enlazar(ruta, param) {
+  document.querySelectorAll('[data-chat]').forEach(b => b.onclick = abrirChat);
   document.querySelectorAll('[data-ir]').forEach(a => a.onclick = e => {
     e.preventDefault();
     const ir = () => { const el = document.getElementById(a.dataset.ir); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' }); };
