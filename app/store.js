@@ -318,6 +318,11 @@ class SupabaseStore {
     }
     return data.respuesta;
   }
+  async pagar(token, tipo) {
+    const { data, error } = await this.sb.functions.invoke('pagos', { body: { token, tipo } });
+    if (error) { let msg = ''; try { msg = (await error.context.json()).error; } catch (e) {} throw new Error(msg || 'No se pudo abrir el pago. Intenta de nuevo.'); }
+    return data;
+  }
   async cuenta() {
     const { data } = await this.sb.auth.getSession();
     const u = data.session && data.session.user;

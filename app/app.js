@@ -219,14 +219,19 @@ const CERRADOS = ['finalizado', 'pagado', 'cancelado', 'devuelto'];
 const totalP = p => (+p.precio || 0) + (+p.materiales || 0) + (+p.extra_monto || 0);
 const extraAbierto = p => !!(p.extra && ['pendiente', 'pago_reportado'].includes(p.extra.estado));
 /* v14: trabajo extra visto por el cliente. El precio nunca sube sin su visto bueno. */
+/* v16: pago en línea con Pagolink (Pago Móvil, C2P o débito). Se enciende cuando las llaves están puestas en Supabase. */
+const PAGO_EN_LINEA = false;
+const botonPagar = (tipo, monto) => PAGO_EN_LINEA ? `<button class="btn big" data-pl="${tipo}">Pagar ${dinero(monto)} ahora</button><p class="fine">Con Pago Móvil, C2P o débito inmediato, en bolívares a la tasa del BCV. Queda apartado al instante.</p>` : '';
+const manualPagar = (html) => PAGO_EN_LINEA ? `<details class="reclamo"><summary>¿Ya pagaste por Pago Móvil por tu cuenta?</summary>${html}</details>` : html;
 function tarjetaExtra(p) {
   const x = p.extra;
   if (!x || !['apartado', 'en_trabajo'].includes(p.estado)) return '';
   if (x.estado === 'pendiente') return `<div class="card destacado"><h3>El técnico encontró algo más</h3>
       <p class="nota">“${esc(x.motivo)}”</p>${fotos(x.fotos)}
       <dl class="dl"><dt>Trabajo extra</dt><dd>${dinero(x.monto)}</dd><dt>Ya apartado</dt><dd>${dinero(totalP(p))}</dd><dt>Nuevo total</dt><dd><b>${dinero(totalP(p) + (+x.monto))}</b></dd></dl>
-      <p>Si estás de acuerdo, paga solo la diferencia, <b>${dinero(x.monto)}</b>, por Pago Móvil (te mandamos los datos por WhatsApp) y escribe aquí la referencia. Queda apartada igual que lo demás.</p>
-      <form id="fextra" class="form row" data-monto="${esc(x.monto)}"><input id="xref" required placeholder="Referencia del Pago Móvil" inputmode="numeric"><button class="btn" type="submit">Acepto y ya pagué</button></form>
+      ${PAGO_EN_LINEA ? `<p>Si estás de acuerdo, paga solo la diferencia. Queda apartada igual que lo demás.</p>${botonPagar('extra', x.monto)}` : ''}
+      ${manualPagar(`<p>Si estás de acuerdo, paga solo la diferencia, <b>${dinero(x.monto)}</b>, por Pago Móvil (te mandamos los datos por WhatsApp) y escribe aquí la referencia. Queda apartada igual que lo demás.</p>
+      <form id="fextra" class="form row" data-monto="${esc(x.monto)}"><input id="xref" required placeholder="Referencia del Pago Móvil" inputmode="numeric"><button class="btn" type="submit">Acepto y ya pagué</button></form>`)}
       <button class="btn ghost" data-a="cliente_extra_rechaza">No, solo lo acordado</button>
       <p class="fine">Si dices que no, el técnico hace lo acordado al precio acordado. El precio nunca sube sin tu visto bueno.</p></div>`;
   if (x.estado === 'pago_reportado') return `<div class="card"><h3>Confirmando el pago del trabajo extra</h3><p class="muted">Referencia ${esc(x.ref || '')}. En cuanto lo veamos, queda apartado y el técnico sigue con el trabajo.</p></div>`;
@@ -545,8 +550,8 @@ async function vistaPedido(tk) {
       ${p.nota_tecnico ? `<p class="nota">“${esc(p.nota_tecnico)}”</p>` : ''}
       <button class="btn big" data-a="cliente_acepta" data-total="${esc(total)}" data-dia="${esc(p.dia || '')}">✓✓ Dar visto bueno para empezar</button>
       <button class="btn ghost" data-a="cliente_rechaza">Prefiero otra propuesta</button></div>`; break;
-    case 'aceptado': accion = `<div class="card destacado"><h3>Paga para apartar el trabajo</h3>${saldo >= total && total > 0 ? `<button class="btn big" id="psaldo">Pagar ${dinero(total)} con mi saldo</button><p class="fine">Tienes ${dinero(saldo)} a favor. Queda apartado al instante.</p><p class="muted">O paga por Pago Móvil:</p>` : ''}<p>Te mandamos por WhatsApp los datos del Pago Móvil. Paga <b>${dinero(total)}</b> y escribe aquí la referencia.</p>
-      <form id="fpago" class="form row"><input id="ref" required placeholder="Referencia del Pago Móvil" inputmode="numeric"><button class="btn" type="submit">Ya pagué</button></form>
+    case 'aceptado': accion = `<div class="card destacado"><h3>Paga para apartar el trabajo</h3>${saldo >= total && total > 0 ? `<button class="btn big" id="psaldo">Pagar ${dinero(total)} con mi saldo</button><p class="fine">Tienes ${dinero(saldo)} a favor. Queda apartado al instante.</p><p class="muted">O paga ahora:</p>` : ''}${botonPagar('pago', total)}${manualPagar(`<p>Te mandamos por WhatsApp los datos del Pago Móvil. Paga <b>${dinero(total)}</b> y escribe aquí la referencia.</p>
+      <form id="fpago" class="form row"><input id="ref" required placeholder="Referencia del Pago Móvil" inputmode="numeric"><button class="btn" type="submit">Ya pagué</button></form>`)}
       <p class="fine">Tu dinero queda apartado hasta tu visto bueno final. Si el trabajo no se hace, te lo devolvemos completa.</p></div>`; break;
     case 'pago_reportado': accion = `<div class="card"><h3>Confirmando tu pago</h3><p class="muted">Referencia ${esc(p.pago_ref)}. En cuanto lo veamos, queda apartado y el técnico te escribe.</p></div>`; break;
     case 'apartado': accion = `<div class="card"><h3>✓ Pago apartado</h3><p class="muted">${dinero(total)} guardados hasta tu visto bueno final. El técnico va el ${esc(p.dia)} y te escribe antes de llegar.</p>${tarjetaTecnico(p.tecnico)}${insignias(p.tecnico && p.tecnico.controles)}${p.codigo ? `<div class="codigo"><small>Tu código de puerta</small><b>${esc(p.codigo)}</b><p>El técnico debe decírtelo al llegar. Si no lo sabe, no le abras y escríbenos.</p></div>` : ''}</div>`; break;
@@ -979,6 +984,25 @@ function enlazar(ruta, param) {
     if (b.dataset.rt === 'admin_pagar_retiro' && !ref.trim()) return aviso('Escribe la referencia del Pago Móvil que hiciste.');
     if (b.dataset.rt === 'admin_anular_retiro' && !confirm('¿Anular este retiro? El dinero vuelve a su billetera.')) return;
     b.disabled = true; await hacer(b.dataset.rt, { id: b.dataset.id, referencia: ref.trim() }, () => render()); b.disabled = false;
+  });
+  document.querySelectorAll('[data-pl]').forEach(b => b.onclick = async () => {
+    b.disabled = true; const txt = b.textContent; b.textContent = 'Abriendo el pago…';
+    const listo = () => { b.disabled = false; b.textContent = txt; };
+    let s; try { s = await store.pagar(param, b.dataset.pl); } catch (e) { aviso(e.message); return listo(); }
+    const antes = JSON.stringify(await store.vb('ver_pedido', { token: param }).then(p => [p.estado, p.extra_monto]).catch(() => ''));
+    const esperar = async () => {
+      b.textContent = 'Confirmando tu pago…';
+      for (let i = 0; i < 40; i++) {
+        const p = await store.vb('ver_pedido', { token: param }).catch(() => null);
+        if (p && JSON.stringify([p.estado, p.extra_monto]) !== antes) { aviso('Pago recibido ✓ Quedó apartado.', 'ok'); return render(); }
+        await new Promise(r => setTimeout(r, 3000));
+      }
+      aviso('Tu pago se está confirmando. Te avisamos apenas entre.', 'ok'); render();
+    };
+    try {
+      await cargarScript('https://cdn.pagolink.co/v1/pagolink.iife.js');
+      window.pagolink(s.pk).charge({ sessionId: s.sessionId, onSuccess: esperar, onCancel: listo, onError: e => { aviso((e && e.message) || 'El pago no se completó.'); listo(); } });
+    } catch (e) { location.href = s.checkoutUrl; }
   });
   const fp = $('#fpago'); if (fp) fp.onsubmit = async e => { e.preventDefault(); await hacer('cliente_pago', { token: param, referencia: $('#ref').value.trim() }, () => render()); };
   const fr = $('#freclamo'); if (fr) fr.onsubmit = async e => { e.preventDefault(); await hacer('cliente_reclamo', { token: param, texto: $('#rtexto').value.trim() }, () => render()); };
