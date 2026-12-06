@@ -393,7 +393,43 @@ function siguientePro(d, tt) {
   if (ab.length) return proximo('#/t/' + tt, ab.length === 1 ? 'Hay 1 trabajo nuevo en tu zona' : `Hay ${ab.length} trabajos nuevos en tu zona`, 'Manda tu precio y tu día: el cliente lo ve al momento y te avisamos por WhatsApp si lo acepta.', 'Mandar mi propuesta');
   return `<div class="card suave"><h3>Ahora no hay trabajos nuevos en tu zona</h3><p class="muted">Te avisamos por WhatsApp apenas llegue uno.</p></div>`;
 }
-function resumenPro(d) {
+/* v15: billetera. El dinero sale por Pago Móvil a la cuenta que cada quien registra. Sin recargas ni envíos entre usuarios. */
+const BANCOS = [['0102', 'Banco de Venezuela'], ['0134', 'Banesco'], ['0105', 'Mercantil'], ['0108', 'Provincial'], ['0191', 'BNC'], ['0114', 'Bancaribe'], ['0172', 'Bancamiga'], ['0104', 'Venezolano de Crédito'], ['0115', 'Exterior'], ['0151', 'BFC Fondo Común'], ['0174', 'Banplus'], ['0175', 'Banco Digital de los Trabajadores'], ['0163', 'Banco del Tesoro'], ['0171', 'Activo'], ['0169', 'R4'], ['0138', 'Plaza'], ['0137', 'Sofitasa'], ['0128', 'Caroní'], ['0156', '100% Banco'], ['0157', 'Delsur'], ['0166', 'Agrícola de Venezuela'], ['0168', 'Bancrecer'], ['0173', 'Internacional de Desarrollo'], ['0177', 'Banfanb'], ['0178', 'N58'], ['0146', 'Bangente']];
+const nombreBanco = c => (BANCOS.find(b => b[0] === c) || [c, c])[1];
+const ESTADO_RETIRO = { pendiente: 'En camino', pagado: '✓ Llegó', anulado: 'Anulado' };
+function formCuenta(quien, c, boton) {
+  c = c || {};
+  return `<form class="form" id="fcuenta" data-quien="${quien}">
+    <label>Banco<select name="banco" required><option value="">Elige tu banco</option>${BANCOS.map(([k, n]) => `<option value="${k}" ${c.banco === k ? 'selected' : ''}>${k} · ${esc(n)}</option>`).join('')}</select></label>
+    <label>Teléfono del Pago Móvil<input name="telefono" required inputmode="tel" placeholder="0414 123 4567" value="${esc(c.telefono || '')}"></label>
+    <label>Cédula del titular<input name="cedula" required placeholder="V12345678" value="${esc(c.cedula || '')}"></label>
+    <label>Nombre y apellido del titular<input name="titular" required minlength="5" value="${esc(c.titular || '')}"></label>
+    <button class="btn" type="submit">${esc(boton)}</button>
+    <p class="fine">Solo te mandamos dinero a esta cuenta. Nunca te pedimos claves ni códigos.</p></form>`;
+}
+const cuentaCorta = c => c ? `${esc(nombreBanco(c.banco))} · ${esc(c.telefono.replace(/^(\d{4})(\d{3})(\d{4})$/, '$1 $2 $3'))} · ${esc(c.titular)}` : '';
+const listaRetiros = rs => (rs || []).length ? `<ul class="cx-hist">${rs.map(r => `<li><b>${dinero(r.monto)} · ${esc(ESTADO_RETIRO[r.estado] || r.estado)}</b><small>${fecha(r.pagado || r.creado)}</small></li>`).join('')}</ul>` : '';
+function billeteraPro(b) {
+  if (!b) return '';
+  const pend = (b.retiros || []).some(r => r.estado === 'pendiente');
+  const btn = b.cuenta && +b.disponible > 0 && !pend ? `<button class="btn big" id="bretirar" data-quien="tecnico">Retirar ${dinero(b.disponible)} a mi Pago Móvil</button>` : '';
+  return `<div class="card destacado" id="billetera"><p class="eyebrow">Mi billetera</p>
+    <div class="tiles">${tile(dinero(b.disponible), 'Disponible', 'Con visto bueno: puedes retirarlo ya')}${tile(dinero(b.por_cobrar), 'Por cobrar', 'El cliente ya pagó: es tuyo al terminar')}${tile(dinero(b.cobrado), 'Cobrado', 'Ya llegó a tu Pago Móvil')}</div>
+    ${pend ? '<p class="ok">Tu retiro va en camino. Te avisamos cuando llegue.</p>' : ''}
+    ${btn}
+    ${b.cuenta ? `<p class="muted">Cobras en: ${cuentaCorta(b.cuenta)}</p><details class="reclamo"><summary>Cambiar mi cuenta de Pago Móvil</summary>${formCuenta('tecnico', b.cuenta, 'Guardar cuenta')}</details>` : `<p>Agrega tu Pago Móvil para retirar tu dinero cuando quieras.</p>${formCuenta('tecnico', null, 'Guardar mi Pago Móvil')}`}
+    ${listaRetiros(b.retiros)}</div>`;
+}
+function saldoCliente(b) {
+  if (!b || (!(+b.saldo > 0) && !(b.retiros || []).length)) return '';
+  const pend = (b.retiros || []).some(r => r.estado === 'pendiente');
+  return `<div class="card destacado" id="saldo"><p class="eyebrow">Tu saldo a favor</p><div class="cx-monto">${dinero(b.saldo)}</div>
+    <p class="muted">${+b.saldo > 0 ? 'Es tu dinero: úsalo en tu próximo arreglo o retíralo a tu Pago Móvil.' : 'No tienes saldo ahora.'}</p>
+    ${pend ? '<p class="ok">Tu retiro va en camino. Te avisamos cuando llegue.</p>' : ''}
+    ${+b.saldo > 0 && !pend ? `<details class="reclamo"><summary>Retirar a mi Pago Móvil</summary>${formCuenta('cliente', null, 'Retirar ' + dinero(b.saldo))}</details>` : ''}
+    ${listaRetiros(b.retiros)}</div>`;
+}
+function resumenPro(d, conBilletera) {
   const t = d.tecnico, m = d.mios || [], hoy = new Date();
   const cobrados = m.filter(p => ['finalizado', 'pagado'].includes(p.estado));
   const cuando = p => new Date(p.visto_final || p.pagado || p.terminado || p.creado);
@@ -403,7 +439,7 @@ function resumenPro(d) {
   const enviadas = m.filter(p => p.estado !== 'pedido').length, aceptadas = m.filter(p => !['pedido', 'propuesta', 'cancelado'].includes(p.estado)).length;
   return `<div class="tiles">
     ${tile(dinero(meses[5].v), 'Ganaste este mes', 'Sin comisión de servicio: toda la ganancia es tuya')}
-    ${tile(dinero(suma(m.filter(p => DINERO_APARTADO.includes(p.estado)), p => (+p.precio || 0) + (+p.extra_monto || 0))), 'Por cobrar', 'El cliente ya pagó: es tuyo al terminar')}
+    ${conBilletera ? '' : tile(dinero(suma(m.filter(p => DINERO_APARTADO.includes(p.estado)), p => (+p.precio || 0) + (+p.extra_monto || 0))), 'Por cobrar', 'El cliente ya pagó: es tuyo al terminar')}
     ${tile(t.trabajos || 0, 'Trabajos hechos')}
     ${tile(t.nota ? (+t.nota).toLocaleString('es-VE') + ' ★' : '—', 'Tu nota', t.nota ? 'De clientes que ya pagaron' : 'Llega con tu primer trabajo')}</div>
     ${enviadas ? `<p class="fine">Propuestas aceptadas: ${aceptadas} de ${enviadas}</p>` : ''}
@@ -421,7 +457,8 @@ async function vistaMis() {
   } else if (c.rol === 'pro') {
     pro = `<div class="card destacado"><h3>${REG.paso > 1 ? 'Termina tu registro de profesional' : 'Empieza a recibir trabajos'}</h3><p class="muted">${REG.paso > 1 ? `Vas en el paso ${REG.paso} de 5 y guardamos lo que llenaste.` : 'Toma 5 minutos. Por nuestro lanzamiento no te cobramos comisión de servicio: toda la ganancia es 100% tuya.'}</p><a class="btn big" href="#/registro">${REG.paso > 1 ? 'Seguir donde quedé' : 'Registrarme como profesional'}</a></div>`;
   }
-  const cli = (c.rol !== 'pro' || d.pedidos.length) ? panelCliente(d.pedidos) : '';
+  let bil = null; if (store.modo === 'real') { try { bil = await store.vb('billetera', {}); } catch (e) { bil = null; } }
+  const cli = (c.rol !== 'pro' || d.pedidos.length || (bil && +bil.saldo > 0)) ? saldoCliente(bil) + panelCliente(d.pedidos) : '';
   const dos = pro && cli;
   const bloques = c.rol === 'pro' ? [[pro, 'Como profesional'], [cli, 'Como cliente']] : [[cli, 'Como cliente'], [pro, 'Como profesional']];
   const n = nombreLlave();
@@ -499,6 +536,7 @@ async function vistaPedido(tk) {
   const p = await store.vb('ver_pedido', { token: tk });
   if (store.modo === 'demo') ultimo.set(tk);
   const total = totalP(p);
+  let saldo = 0; if (p.estado === 'aceptado' && store.modo === 'real') { try { saldo = +(await store.vb('billetera', {})).saldo || 0; } catch (e) { saldo = 0; } }
   let accion = '';
   switch (p.estado) {
     case 'pedido': accion = `<div class="card"><h3>Estamos buscando técnico</h3><p class="muted">Un técnico verificado de tu zona te mandará su propuesta (precio y día). Te avisamos por WhatsApp.</p><button class="btn ghost" data-a="cliente_cancela">Cancelar pedido</button></div>`; break;
@@ -507,9 +545,9 @@ async function vistaPedido(tk) {
       ${p.nota_tecnico ? `<p class="nota">“${esc(p.nota_tecnico)}”</p>` : ''}
       <button class="btn big" data-a="cliente_acepta" data-total="${esc(total)}" data-dia="${esc(p.dia || '')}">✓✓ Dar visto bueno para empezar</button>
       <button class="btn ghost" data-a="cliente_rechaza">Prefiero otra propuesta</button></div>`; break;
-    case 'aceptado': accion = `<div class="card destacado"><h3>Paga para apartar el trabajo</h3><p>Te mandamos por WhatsApp los datos del Pago Móvil. Paga <b>${dinero(total)}</b> y escribe aquí la referencia.</p>
+    case 'aceptado': accion = `<div class="card destacado"><h3>Paga para apartar el trabajo</h3>${saldo >= total && total > 0 ? `<button class="btn big" id="psaldo">Pagar ${dinero(total)} con mi saldo</button><p class="fine">Tienes ${dinero(saldo)} a favor. Queda apartado al instante.</p><p class="muted">O paga por Pago Móvil:</p>` : ''}<p>Te mandamos por WhatsApp los datos del Pago Móvil. Paga <b>${dinero(total)}</b> y escribe aquí la referencia.</p>
       <form id="fpago" class="form row"><input id="ref" required placeholder="Referencia del Pago Móvil" inputmode="numeric"><button class="btn" type="submit">Ya pagué</button></form>
-      <p class="fine">Tu dinero queda apartado hasta tu visto bueno final. Si el trabajo no se hace, te la devolvemos completa.</p></div>`; break;
+      <p class="fine">Tu dinero queda apartado hasta tu visto bueno final. Si el trabajo no se hace, te lo devolvemos completa.</p></div>`; break;
     case 'pago_reportado': accion = `<div class="card"><h3>Confirmando tu pago</h3><p class="muted">Referencia ${esc(p.pago_ref)}. En cuanto lo veamos, queda apartado y el técnico te escribe.</p></div>`; break;
     case 'apartado': accion = `<div class="card"><h3>✓ Pago apartado</h3><p class="muted">${dinero(total)} guardados hasta tu visto bueno final. El técnico va el ${esc(p.dia)} y te escribe antes de llegar.</p>${tarjetaTecnico(p.tecnico)}${insignias(p.tecnico && p.tecnico.controles)}${p.codigo ? `<div class="codigo"><small>Tu código de puerta</small><b>${esc(p.codigo)}</b><p>El técnico debe decírtelo al llegar. Si no lo sabe, no le abras y escríbenos.</p></div>` : ''}</div>`; break;
     case 'en_trabajo': accion = `<div class="card"><h3>El técnico está trabajando</h3>${fotos(p.fotos_antes)}<p class="muted">Estas son las fotos de antes. Cuando termine verás las de después.</p></div>`; break;
@@ -517,14 +555,14 @@ async function vistaPedido(tk) {
       <button class="btn big" data-a="cliente_visto_final">✓✓ Visto bueno final: pagar al técnico</button>
       <details class="reclamo"><summary>Algo quedó mal</summary><form id="freclamo" class="form"><textarea id="rtexto" rows="3" required placeholder="¿Qué quedó mal?"></textarea><button class="btn ghost" type="submit">Avisar y dejar el dinero quieto</button></form></details>
       <p class="fine">Si no respondes en 72 horas, se le paga al técnico.</p></div>`; break;
-    case 'reclamo': accion = `<div class="card"><h3>Reclamo abierto</h3><p class="muted">“${esc(p.reclamo)}”. Tu dinero sigue quieto. El técnico vuelve sin costo; si no se resuelve, te la devolvemos.</p>${p.fotos_despues.length ? fotos(p.fotos_despues) : ''}<button class="btn" data-a="cliente_visto_final">Ya quedó bien: dar visto bueno final</button></div>`; break;
+    case 'reclamo': accion = `<div class="card"><h3>Reclamo abierto</h3><p class="muted">“${esc(p.reclamo)}”. Tu dinero sigue quieto. El técnico vuelve sin costo; si no se resuelve, te lo devolvemos.</p>${p.fotos_despues.length ? fotos(p.fotos_despues) : ''}<button class="btn" data-a="cliente_visto_final">Ya quedó bien: dar visto bueno final</button></div>`; break;
     case 'finalizado': case 'pagado': accion = p.resena ? `<div class="card"><h3>✓✓ ¡Gracias!</h3><p class="muted">Dejaste ${estrellas(p.resena.nota)}. Tu reseña ayuda a otras familias a elegir.</p><a class="btn" href="#/pedir">Pedir otro arreglo</a></div>` : `<div class="card destacado"><h3>✓✓ Visto bueno final</h3><p>Le pagamos al técnico. ¿Cómo te fue?</p>
       <form id="fresena" class="form"><div class="stars" id="stars">${[1, 2, 3, 4, 5].map(n => `<button type="button" data-n="${n}">★</button>`).join('')}</div>
       <textarea id="rstexto" rows="3" placeholder="Cuéntales a otros cómo trabajó"></textarea>
       <label>¿Qué te dio más confianza?<input id="q1"></label><label>¿Qué te costó o te dio miedo?<input id="q2"></label>
       <label>¿Pagarías 6% por esta protección la próxima vez?<select id="q3"><option value="">Elige</option><option>Sí</option><option>No</option><option>Depende</option></select></label>
       <button class="btn big" type="submit">Enviar reseña</button></form></div>`; break;
-    case 'devuelto': accion = `<div class="card"><h3>Te devolvimos tu dinero</h3><p class="muted">Lamentamos que no se hiciera. Puedes pedir de nuevo cuando quieras.</p><a class="btn" href="#/pedir">Pedir de nuevo</a></div>`; break;
+    case 'devuelto': accion = `<div class="card"><h3>Te devolvimos tu dinero</h3><p class="muted">Lamentamos que no se hiciera. Si tu pago ya estaba apartado, el dinero está en tu saldo a favor (en Mi cuenta): úsalo en otro arreglo o retíralo a tu Pago Móvil.</p><a class="btn" href="#/pedir">Pedir de nuevo</a></div>`; break;
     case 'cancelado': accion = `<div class="card"><h3>Pedido cancelado</h3><a class="btn" href="#/pedir">Pedir otro arreglo</a></div>`; break;
   }
   accion = tarjetaExtra(p) + accion;
@@ -545,6 +583,7 @@ async function vistaTecnico(tt) {
   if (!tt) throw new Error('Abre el enlace que te mandamos por WhatsApp.');
   const d = await store.vb('tecnico_panel', { ttoken: tt });
   const t = d.tecnico;
+  let bil = null; if (t.verificado) { try { bil = await store.vb('billetera', { ttoken: tt }); } catch (e) { bil = null; } }
   const tarjeta = p => {
     const total = totalP(p);
     let act = '';
@@ -556,13 +595,13 @@ async function vistaTecnico(tt) {
     else if (['en_trabajo', 'reclamo'].includes(p.estado)) act = `${p.estado === 'reclamo' ? `<p class="warn">Reclamo: “${esc(p.reclamo)}”. Vuelve sin costo y sube fotos nuevas.</p>` : ''}
       ${p.estado === 'en_trabajo' ? extraTecnico(p) : ''}${extraAbierto(p) ? '' : `<form class="form" data-f="tecnico_termina" data-id="${esc(p.id)}"><label>${CUIDADO.includes(p.servicio) ? 'Al terminar, una foto de cómo queda la casa (nunca de los niños ni de la persona que cuidas)' : 'Fotos del trabajo terminado'}<input type="file" accept="image/*" multiple capture="environment" required></label><button class="btn" type="submit">Terminé: mandar fotos al cliente</button></form>`}`;
     else if (p.estado === 'terminado') act = `<p class="muted">Esperando el visto bueno final (máximo 72 horas).</p>`;
-    else if (p.estado === 'finalizado') act = `<p class="ok">✓✓ Visto bueno final. Te pagamos hoy por ${esc(t.cobro || 'Pago Móvil')}: ${dinero((+p.precio || 0) + (+p.extra_monto || 0))}.</p>`;
+    else if (p.estado === 'finalizado') act = `<p class="ok">✓✓ Visto bueno final: ${dinero((+p.precio || 0) + (+p.extra_monto || 0))} ya están en tu billetera. Retíralos a tu Pago Móvil cuando quieras.</p>`;
     else if (p.estado === 'pagado') act = `<p class="ok">✓✓ Cobrado: ${dinero((+p.precio || 0) + (+p.extra_monto || 0))}.</p>`;
     return `<div class="card"><p class="eyebrow">${esc(srv(p.servicio))} · ${esc(p.zona)} · ${esc(ESTADOS[p.estado])}</p><p>${esc(p.descripcion)}</p>${fotos(p.fotos_pedido)}${act}</div>`;
   };
   return cabecera(`<span class="toplink">Técnico</span>`) + `<main class="wrap narrow">
     <div class="card suave">${tarjetaTecnico(t)}<p class="fine">Tú pones el precio y lo cobras completo: por nuestro lanzamiento no te cobramos comisión de servicio, toda la ganancia es 100% tuya.</p></div>
-    ${t.verificado ? resumenPro(d) : '<div class="card destacado"><h3>Tu cuenta está en revisión</h3><p class="muted">Estamos verificando tus datos. Cuando estés verificado vas a ver aquí los trabajos de tu zona.</p></div>'}
+    ${t.verificado ? billeteraPro(bil) + resumenPro(d, !!bil) : '<div class="card destacado"><h3>Tu cuenta está en revisión</h3><p class="muted">Estamos verificando tus datos. Cuando estés verificado vas a ver aquí los trabajos de tu zona.</p></div>'}
     <h2>Trabajos nuevos en tu zona</h2>
     ${d.abiertos.length ? d.abiertos.map(p => `<div class="card"><p class="eyebrow">${esc(srv(p.servicio))} · ${esc(p.zona)} · ${fecha(p.creado)}</p><p>${esc(p.descripcion)}</p>${fotos(p.fotos_pedido)}${formPropuesta(p)}</div>`).join('') : '<p class="muted">Ahora no hay trabajos nuevos. Te avisamos por WhatsApp.</p>'}
     <h2>Mis trabajos</h2>
@@ -640,7 +679,7 @@ async function vistaAdmin() {
       p.estado === 'pedido' ? `<select data-asignar="${esc(p.id)}"><option value="">Asignar técnico…</option>${d.tecnicos.filter(t => t.servicios.includes(p.servicio)).map(t => `<option value="${esc(t.id)}" ${p.tecnico_id === t.id ? 'selected' : ''}>${esc(t.nombre)}</option>`).join('')}</select>` : '',
       ['pago_reportado', 'aceptado'].includes(p.estado) ? `<button class="btn sm" data-ad="admin_confirmar_pago" data-id="${esc(p.id)}">Confirmar pago apartado</button>` : '',
       p.extra && p.extra.estado === 'pago_reportado' ? `<button class="btn sm" data-ad="admin_confirmar_extra" data-id="${esc(p.id)}">Confirmar pago extra (${dinero(p.extra.monto)} · ref ${esc(p.extra.ref || '')})</button>` : '',
-      (p.estado === 'finalizado' || vencido) ? `<button class="btn sm" data-ad="admin_pagar_tecnico" data-id="${esc(p.id)}">Pagué al técnico</button>` : '',
+      (p.estado === 'finalizado' || vencido) && !(d.retiros || []).some(r => r.estado === 'pendiente' && (r.pedidos || []).includes(p.id)) ? `<button class="btn sm" data-ad="admin_pagar_tecnico" data-id="${esc(p.id)}">Pagué al técnico (sin billetera)</button>` : '',
       ['apartado', 'en_trabajo', 'terminado', 'reclamo', 'pago_reportado'].includes(p.estado) ? `<button class="btn sm ghost" data-ad="admin_devolver" data-id="${esc(p.id)}">Devolver al cliente</button>` : '',
     ].join('');
     return `<div class="card fila"><div class="fhead"><b>${esc(srv(p.servicio))}</b> · ${esc(p.zona)} <span class="estado e-${esc(p.estado)}">${esc(ESTADOS[p.estado])}${vencido ? ' · 72 h cumplidas' : ''}</span></div>
@@ -648,7 +687,10 @@ async function vistaAdmin() {
       <div class="acciones">${botones}${waBtn(p.cliente_tel, msgCliente(p), 'WhatsApp al cliente')}${p.tecnico_id && tec(p.tecnico_id) ? waBtn(tec(p.tecnico_id).telefono, msgTecnico(p, tec(p.tecnico_id)), 'WhatsApp al técnico') : ''}${p.estado === 'pedido' && !p.tecnico_id ? d.tecnicos.filter(t => t.verificado && t.servicios.includes(p.servicio)).map(t => waBtn(t.telefono, msgTecnico(p, t), 'Avisar a ' + t.nombre.split(' ')[0])).join('') : ''}<button class="btn sm ghost" data-copiar="${esc(base + '#/p/' + p.token)}">Copiar enlace del cliente</button></div></div>`;
   };
   return cabecera(`<span class="toplink">Panel</span>`) + `<main class="wrap">
-    <div class="kpis"><div><b>${cuenta('pedido') + cuenta('propuesta')}</b><small>Por cerrar</small></div><div><b>${cuenta('pago_reportado')}</b><small>Pagos por confirmar</small></div><div><b>${dinero(apartado)}</b><small>Dinero apartado</small></div><div><b>${cuenta('finalizado') + cuenta('pagado')}</b><small>Con visto bueno / meta 30</small></div></div>
+    <div class="kpis"><div><b>${cuenta('pedido') + cuenta('propuesta')}</b><small>Por cerrar</small></div><div><b>${cuenta('pago_reportado')}</b><small>Pagos por confirmar</small></div><div><b>${dinero(apartado)}</b><small>Dinero apartado</small></div><div><b>${(d.retiros || []).filter(r => r.estado === 'pendiente').length}</b><small>Retiros por pagar</small></div><div><b>${cuenta('finalizado') + cuenta('pagado')}</b><small>Con visto bueno / meta 30</small></div></div>
+    ${(d.retiros || []).some(r => r.estado === 'pendiente') ? `<h2>Retiros por pagar</h2>${d.retiros.filter(r => r.estado === 'pendiente').map(r => { const c = r.cuenta || {}; const t = r.tecnico_id && tec(r.tecnico_id); return `<div class="card fila"><div class="fhead"><b>${dinero(r.monto)}</b> · ${r.quien === 'tecnico' ? 'Técnico ' + esc(t ? t.nombre : '') + ' · ' + (r.pedidos || []).length + ' trabajo(s)' : 'Saldo de un cliente'} <span class="estado e-terminado">Por pagar</span></div>
+      <p>Pago Móvil: <b>${esc(c.banco)} ${esc(nombreBanco(c.banco))}</b> · <b>${esc(c.telefono)}</b> · <b>${esc(c.cedula)}</b> · ${esc(c.titular)}</p><p class="muted">Pedido el ${fecha(r.creado)}</p>
+      <div class="acciones"><button class="btn sm ghost" data-copiar="${esc([c.banco, c.telefono, c.cedula, r.monto].join(' '))}">Copiar datos</button><input data-rtref="${esc(r.id)}" placeholder="Referencia del pago" inputmode="numeric" style="max-width:180px"><button class="btn sm" data-rt="admin_pagar_retiro" data-id="${esc(r.id)}">Ya lo pagué</button><button class="btn sm ghost" data-rt="admin_anular_retiro" data-id="${esc(r.id)}">Anular</button></div></div>`; }).join('')}` : ''}
     <h2>Pedidos</h2>
     ${d.pedidos.length ? d.pedidos.slice().reverse().map(fila).join('') : '<p class="muted">Todavía no hay pedidos.</p>'}
     ${d.tecnicos.some(t => !t.verificado) ? `<h2>Solicitudes de técnicos</h2>${d.tecnicos.filter(t => !t.verificado).map(t => `<div class="card fila"><div class="fhead"><b>${esc(t.nombre)}</b> · ${esc(t.zona)} <span class="estado e-terminado">Por verificar</span></div>
@@ -922,6 +964,22 @@ function enlazar(ruta, param) {
   });
   const fx = $('#fextra'); if (fx) fx.onsubmit = async e => { e.preventDefault(); const r = await hacer('cliente_extra_acepta', { token: param, monto: +fx.dataset.monto, referencia: $('#xref').value.trim() }, () => render()); if (r === null) render(); };
   document.querySelectorAll('[data-tx]').forEach(b => b.onclick = async () => { b.disabled = true; await hacer(b.dataset.tx, { ttoken: param, pedido_id: b.dataset.id }, () => render()); b.disabled = false; });
+  const fc = $('#fcuenta');
+  if (fc) fc.onsubmit = async e => {
+    e.preventDefault(); const b = fc.querySelector('button'); b.disabled = true;
+    const cuenta = { banco: fc.banco.value, telefono: fc.telefono.value.trim(), cedula: fc.cedula.value.trim(), titular: fc.titular.value.trim() };
+    if (fc.dataset.quien === 'tecnico') await hacer('tecnico_cuenta', { ttoken: param, cuenta }, () => { aviso('Cuenta guardada ✓', 'ok'); render(); });
+    else await hacer('cliente_retirar', { cuenta }, () => { aviso('Listo: tu retiro va en camino ✓', 'ok'); render(); });
+    b.disabled = false;
+  };
+  const br = $('#bretirar'); if (br) br.onclick = async () => { br.disabled = true; await hacer('tecnico_retirar', { ttoken: param }, () => { aviso('Listo: tu retiro va en camino ✓', 'ok'); render(); }); br.disabled = false; };
+  const ps = $('#psaldo'); if (ps) ps.onclick = async () => { ps.disabled = true; await hacer('cliente_pago_saldo', { token: param }, () => { aviso('Pagado con tu saldo ✓', 'ok'); render(); }); ps.disabled = false; };
+  document.querySelectorAll('[data-rt]').forEach(b => b.onclick = async () => {
+    const ref = (document.querySelector(`[data-rtref="${b.dataset.id}"]`) || {}).value || '';
+    if (b.dataset.rt === 'admin_pagar_retiro' && !ref.trim()) return aviso('Escribe la referencia del Pago Móvil que hiciste.');
+    if (b.dataset.rt === 'admin_anular_retiro' && !confirm('¿Anular este retiro? El dinero vuelve a su billetera.')) return;
+    b.disabled = true; await hacer(b.dataset.rt, { id: b.dataset.id, referencia: ref.trim() }, () => render()); b.disabled = false;
+  });
   const fp = $('#fpago'); if (fp) fp.onsubmit = async e => { e.preventDefault(); await hacer('cliente_pago', { token: param, referencia: $('#ref').value.trim() }, () => render()); };
   const fr = $('#freclamo'); if (fr) fr.onsubmit = async e => { e.preventDefault(); await hacer('cliente_reclamo', { token: param, texto: $('#rtexto').value.trim() }, () => render()); };
   const fs = $('#fresena');
@@ -968,7 +1026,7 @@ function enlazar(ruta, param) {
     (async () => { for (const b of pend) { b.disabled = true; await correrAuto(b.dataset.auto, b); } })();
   }
   document.querySelectorAll('[data-asignar]').forEach(s => s.onchange = () => hacer('admin_asignar', { pedido_id: s.dataset.asignar, tecnico_id: s.value }, () => render()));
-  document.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Enlace copiado ✓', 'ok'); } catch (e) { prompt('Copia este enlace:', b.dataset.copiar); } });
+  document.querySelectorAll('[data-copiar]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copiar); aviso('Copiado ✓', 'ok'); } catch (e) { prompt('Copia esto:', b.dataset.copiar); } });
   const fg = $('#freg');
   if (fg) {
     const rf = $('#rf'); if (rf) rf.onchange = async e => { $('.subir small') && ($('.subir small').textContent = 'Subiendo…'); REG.fotos = REG.fotos.concat(await leerFotos(e.target)).slice(0, 6); guardarPaso(); $('#app').innerHTML = vistaRegistro(); enlazar('registro'); };
