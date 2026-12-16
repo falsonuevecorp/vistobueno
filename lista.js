@@ -14,14 +14,15 @@
     if(d.tel.replace(/\D/g,'').length<11)return err.textContent='Escribe tu WhatsApp así: 0414 1234567.';
     if(!d.zona.trim())return err.textContent='Escribe tu zona.';
     if(!d.servicio)return err.textContent='Elige qué necesitas.';
+    if(!f.acepto.checked)return err.textContent='Marca la casilla de tus datos para poder escribirte.';
     const b=f.querySelector('button');b.disabled=true;b.textContent='Guardando…';
     try{
       const r=await fetch(URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},
         body:JSON.stringify({p_nombre:d.nombre,p_tel:d.tel,p_zona:d.zona,p_servicio:d.servicio,p_detalle:d.detalle,p_origen:origen})});
       if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||'No se pudo guardar. Intenta de nuevo.')}
       const n=d.nombre.trim().split(' ')[0];
-      f.className='lf ok';f.innerHTML='<div class="big">✓</div><b></b><p class="lead" style="margin:0">El 12 de enero te escribimos por WhatsApp antes que a nadie.</p>';
+      f.className='lf ok';f.innerHTML='<div class="big">✓</div><b></b><p class="lead" style="margin:0">Guardamos tu pedido. El 12 de enero te escribimos por WhatsApp antes que a nadie para resolverlo.</p>';
       f.querySelector('b').textContent='¡Listo, '+n+'!';
-    }catch(x){err.textContent=/^[A-ZÁÉÍÓÚ¿]/.test(x.message)&&x.message.length<90?x.message:'No se pudo guardar. Intenta de nuevo.';b.disabled=false;b.textContent='Apúntame'}
+    }catch(x){err.textContent=/^[A-ZÁÉÍÓÚ¿]/.test(x.message)&&x.message.length<90?x.message:'No se pudo guardar. Intenta de nuevo.';b.disabled=false;b.textContent='Pedir mi arreglo'}
   });
 })();
