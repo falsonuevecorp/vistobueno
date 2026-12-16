@@ -2,7 +2,7 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; media-src 'self'; connect-src 'self' https://iewmijudunqvettjjnfr.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests">
 <meta name="referrer" content="strict-origin-when-cross-origin">
 <script src="seguridad.js?v=1"></script>
 
@@ -10,7 +10,7 @@
 <link rel="icon" href="favicon.svg" type="image/svg+xml"><link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="theme-color" content="#0B0D0C">
-<title>VistoBueno · Arréglalo hoy: el profesional cobra solo cuando quedó bien</title>
+<title>VistoBueno · Arréglalo sin adelantar nada: el profesional cobra solo cuando quedó bien</title>
 <meta name="description" content="Profesionales verificados en Caracas. El profesional pone un precio justo antes de ir, tu dinero queda apartado y solo le llega cuando das tu visto bueno.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -319,11 +319,32 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
 .rv{opacity:0;transform:translateY(22px);transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1)}
 .rv.in{opacity:1;transform:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.rv{opacity:1;transform:none}}
+
+/* lista de espera */
+.lista{scroll-margin-top:64px;background:var(--noche);color:#fff;padding-block:clamp(64px,9vw,112px)}
+.lista .wrap{display:grid;grid-template-columns:1fr 1.1fr;gap:clamp(28px,5vw,72px);align-items:center}
+.lista .eyebrow{color:var(--lima)}
+.lista h2{margin-top:16px}.lista h2 span{color:var(--lima)}
+.lista .lead{color:#B9C7BE}
+.lista ul{list-style:none;padding:0;margin:26px 0 0;display:grid;gap:12px;font-weight:600}
+.lista li{display:flex;gap:12px;align-items:flex-start}.lista li:before{content:"✓";color:var(--noche);background:var(--lima);border-radius:50%;width:24px;height:24px;flex:none;display:grid;place-items:center;font-size:13px;font-weight:800;margin-top:1px}
+.lf{background:#fff;color:var(--ink);border-radius:28px;padding:clamp(22px,3vw,34px);box-shadow:0 40px 80px -30px rgba(0,0,0,.5);display:grid;gap:14px}
+.lf .row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.lf label{display:grid;gap:6px;font-size:14px;font-weight:700}
+.lf label i{font-style:normal;font-weight:500;color:var(--muted)}
+.lf input,.lf select{font:inherit;font-size:16px;font-weight:500;border:1.5px solid var(--line);border-radius:14px;padding:14px;background:var(--hueso-2);color:var(--ink);width:100%;outline:none;transition:border-color .2s ease,background .2s ease}
+.lf input:focus,.lf select:focus{border-color:var(--hoja);background:#fff}
+.lf .btn{width:100%;margin-top:4px}
+.lf .nota{font-size:13px;color:var(--muted);text-align:center}
+.lf .err{color:#B3261E;font-size:14px;font-weight:600;min-height:1em}
+.lf.ok{place-items:center;text-align:center;min-height:360px;align-content:center}
+.lf.ok b{font-size:28px;letter-spacing:-.02em}.lf.ok .big{width:64px;height:64px;border-radius:50%;background:var(--lima);display:grid;place-items:center;font-size:30px;font-weight:800;color:var(--noche)}
+@media (max-width:900px){.lista .wrap{grid-template-columns:1fr}}@media (max-width:520px){.lf .row{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 
-<div class="testbar">Por nuestro lanzamiento en Caracas, no te cobramos comisión de servicio: pagas solo el precio del profesional. <a href="app/#/pedir">Pide tu arreglo</a></div>
+<div class="testbar">Abrimos el 12 de enero y en el lanzamiento no pagas comisión de servicio. <a href="#lista">Apúntate y te avisamos primero</a></div>
 
 <nav class="nav" aria-label="Principal">
   <div class="wrap">
@@ -335,15 +356,15 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
       <li><a href="#profesionales">Para profesionales</a></li>
       <li><a href="#ayuda">Preguntas</a></li>
     </ul>
-    <div class="right"><a class="link" href="app/#/admin">Entrar</a><a class="btn btn-lima" href="app/#/pedir">Pide un arreglo</a></div>
+    <div class="right"><a class="link" href="app/#/admin">Entrar</a><a class="btn btn-lima" href="#lista">Apúntate</a></div>
   </div>
 </nav>
 
 <header class="hero" id="top">
   <div class="wrap hero-grid">
     <div>
-      <span class="eyebrow">Caracas · Profesionales verificados</span>
-      <h1>Arréglalo hoy.<br><span>El profesional cobra solo cuando quedó bien.</span></h1>
+      <span class="eyebrow">Abrimos el 12 de enero · Profesionales verificados</span>
+      <h1>Arréglalo sin adelantar nada.<br><span>El profesional cobra solo cuando quedó bien.</span></h1>
       <p class="lead">El profesional te da un precio justo antes de ir. Tu dinero queda apartado y solo le llega cuando ves el trabajo terminado y das tu visto bueno.</p>
       <div class="doors">
         <div class="door">
@@ -352,7 +373,7 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
           <form id="search" role="search">
             <label for="q" class="sr">¿Qué se dañó?</label>
             <input id="q" placeholder="Ej.: el aire no enfría" autocomplete="off">
-            <button class="btn btn-lima" type="submit">Pedir</button>
+            <button class="btn btn-lima" type="submit">Apúntate</button>
           </form>
         </div>
         <a class="door pro" href="trabaja.html">
@@ -385,6 +406,44 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
     <div><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Si no se hace, te devolvemos todo</div>
   </div>
 </div>
+
+<section class="lista" id="lista">
+  <div class="wrap">
+    <div class="rv">
+      <span class="eyebrow">Lista de espera</span>
+      <h2>Abrimos el 12 de enero. <span>Sé de los primeros.</span></h2>
+      <p class="lead">Déjanos tu WhatsApp y qué necesitas arreglar. Ese día te escribimos antes que a nadie.</p>
+      <ul><li>En el lanzamiento no pagas comisión de servicio</li><li>Tu dinero queda apartado hasta tu visto bueno</li><li>Si no se hace, te devolvemos todo</li></ul>
+    </div>
+    <form class="lf rv" id="lf" novalidate>
+      <div class="row">
+        <label>Tu nombre<input name="nombre" autocomplete="given-name" maxlength="60" required></label>
+        <label>Tu WhatsApp<input name="tel" type="tel" inputmode="tel" autocomplete="tel" placeholder="0414 1234567" maxlength="20" required></label>
+      </div>
+      <div class="row">
+        <label>Tu zona<input name="zona" placeholder="Ej.: Los Palos Grandes" maxlength="60" required></label>
+        <label>¿Qué necesitas?<select name="servicio" required>
+          <option value="">Elige uno</option>
+          <option value="aires">Aire acondicionado</option>
+          <option value="lavadoras">Lavadora</option>
+          <option value="electricidad">Electricidad o breaker</option>
+          <option value="tomacorrientes">Tomacorrientes o interruptores</option>
+          <option value="plomeria">Plomería</option>
+          <option value="pintura">Pintura</option>
+          <option value="limpieza">Limpieza del hogar</option>
+          <option value="mecanica">Mecánica a domicilio</option>
+          <option value="ninera">Niñera</option>
+          <option value="cuidadora">Cuidado de adultos mayores</option>
+          <option value="otro">Otro</option>
+        </select></label>
+      </div>
+      <label>¿Qué se dañó? <i>(opcional)</i><input name="detalle" placeholder="Ej.: el aire del cuarto no enfría" maxlength="300"></label>
+      <p class="err" id="lfErr" role="alert"></p>
+      <button class="btn btn-lima" type="submit">Apúntame</button>
+      <p class="nota">Solo te escribimos para avisarte. No compartimos tu número con nadie.</p>
+    </form>
+  </div>
+</section>
 
 <section class="video" id="video">
   <div class="wrap video-grid">
@@ -473,16 +532,16 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
       <p class="lead" style="max-width:38ch;margin:0">Te mostramos el valor normal del mercado para que sepas qué es un precio justo.</p>
     </div>
     <div class="serv-grid">
-      <a class="sv rv" href="app/#/pedir/aires"><div class="im"><img src="img/aire.jpg" alt="Técnico revisando un aire acondicionado" loading="lazy"></div><div class="tx"><h3>Aire acondicionado</h3><span class="ref">Mantenimiento 20–40 $ · carga de gas 60–80 $</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
-      <a class="sv rv" href="app/#/pedir/plomeria"><div class="im"><img src="img/plomeria.jpg" alt="Plomero reparando una tubería" loading="lazy"></div><div class="tx"><h3>Plomería</h3><span class="ref">Grifería 20–30 $ · fuga 100–150 $</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
-      <a class="sv rv" href="app/#/pedir/electricidad"><div class="im"><img src="img/electricidad.jpg" alt="Electricista revisando un tablero" loading="lazy"></div><div class="tx"><h3>Electricidad</h3><span class="ref">Breaker que se dispara 15–20 $ · revisión de tablero ~35 $</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
-      <a class="sv rv" href="app/#/pedir/pintura"><div class="im"><img src="img/pintura.jpg" alt="Pintor pintando una pared" loading="lazy"></div><div class="tx"><h3>Pintura</h3><span class="ref">20–25 $ por habitación, materiales aparte</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
-      <a class="sv rv" href="app/#/pedir/lavadoras"><div class="im"><img src="img/lavadoras.jpg" alt="Lavadora de casa" loading="lazy"></div><div class="tx"><h3>Lavadoras</h3><span class="ref">Visita 10 $ · reparación general ~70 $, piezas aparte</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
-      <a class="sv rv" href="app/#/pedir/tomacorrientes"><div class="im"><img src="img/tomacorrientes.jpg" alt="Profesional instalando un interruptor en la pared" loading="lazy"></div><div class="tx"><h3>Tomacorrientes e interruptores</h3><span class="ref">8–12 $ por punto, materiales aparte</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
-      <a class="sv ic rv" href="app/#/pedir/limpieza"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.6 4.2L18 9l-4.4 1.8L12 15l-1.6-4.2L6 9l4.4-1.8L12 3zM18.5 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2zM5.5 15l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5L3.4 17l1.5-.6.6-1.5z"/></svg></div><div class="tx"><h3>Limpieza del hogar</h3><span class="ref">Por horas o por la casa completa: el precio lo propone el profesional</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
-      <a class="sv ic rv" href="app/#/pedir/mecanica"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3.5 17.5a1.8 1.8 0 0 0 2.5 2.5l6-6a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.3-.5-.5-2.3 2.7-2.1z"/></svg></div><div class="tx"><h3>Mecánica a domicilio</h3><span class="ref">Tu carro revisado frente a tu casa, sin llevarlo al taller</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
-      <a class="sv ic rv" href="app/#/pedir/ninera"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5.5 21v-1.5A6.5 6.5 0 0 1 12 13a6.5 6.5 0 0 1 6.5 6.5V21"/></svg></div><div class="tx"><h3>Niñera</h3><span class="ref">Alguien revisado por nosotros para cuidar a tus hijos en casa</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
-      <a class="sv ic rv" href="app/#/pedir/cuidadora"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7.5 2.4c0 5.5-7.5 10.1-7.5 10.1z"/><path d="M9 12.5h6M12 9.8v5.4"/></svg></div><div class="tx"><h3>Cuidado de adultos mayores</h3><span class="ref">Compañía y cuidado para tu mamá o tu papá, por horas o por días</span><span class="go">Pedir <span class="ar">→</span></span></div></a>
+      <a class="sv rv" href="#lista" data-s="aires"><div class="im"><img src="img/aire.jpg" alt="Técnico revisando un aire acondicionado" loading="lazy"></div><div class="tx"><h3>Aire acondicionado</h3><span class="ref">Mantenimiento 20–40 $ · carga de gas 60–80 $</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
+      <a class="sv rv" href="#lista" data-s="plomeria"><div class="im"><img src="img/plomeria.jpg" alt="Plomero reparando una tubería" loading="lazy"></div><div class="tx"><h3>Plomería</h3><span class="ref">Grifería 20–30 $ · fuga 100–150 $</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
+      <a class="sv rv" href="#lista" data-s="electricidad"><div class="im"><img src="img/electricidad.jpg" alt="Electricista revisando un tablero" loading="lazy"></div><div class="tx"><h3>Electricidad</h3><span class="ref">Breaker que se dispara 15–20 $ · revisión de tablero ~35 $</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
+      <a class="sv rv" href="#lista" data-s="pintura"><div class="im"><img src="img/pintura.jpg" alt="Pintor pintando una pared" loading="lazy"></div><div class="tx"><h3>Pintura</h3><span class="ref">20–25 $ por habitación, materiales aparte</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
+      <a class="sv rv" href="#lista" data-s="lavadoras"><div class="im"><img src="img/lavadoras.jpg" alt="Lavadora de casa" loading="lazy"></div><div class="tx"><h3>Lavadoras</h3><span class="ref">Visita 10 $ · reparación general ~70 $, piezas aparte</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
+      <a class="sv rv" href="#lista" data-s="tomacorrientes"><div class="im"><img src="img/tomacorrientes.jpg" alt="Profesional instalando un interruptor en la pared" loading="lazy"></div><div class="tx"><h3>Tomacorrientes e interruptores</h3><span class="ref">8–12 $ por punto, materiales aparte</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
+      <a class="sv ic rv" href="#lista" data-s="limpieza"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.6 4.2L18 9l-4.4 1.8L12 15l-1.6-4.2L6 9l4.4-1.8L12 3zM18.5 14l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8.8-2zM5.5 15l.6 1.5 1.5.6-1.5.6-.6 1.5-.6-1.5L3.4 17l1.5-.6.6-1.5z"/></svg></div><div class="tx"><h3>Limpieza del hogar</h3><span class="ref">Por horas o por la casa completa: el precio lo propone el profesional</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
+      <a class="sv ic rv" href="#lista" data-s="mecanica"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.7 6.3a4 4 0 0 0-5.2 5.2L3.5 17.5a1.8 1.8 0 0 0 2.5 2.5l6-6a4 4 0 0 0 5.2-5.2l-2.4 2.4-2.3-.5-.5-2.3 2.7-2.1z"/></svg></div><div class="tx"><h3>Mecánica a domicilio</h3><span class="ref">Tu carro revisado frente a tu casa, sin llevarlo al taller</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
+      <a class="sv ic rv" href="#lista" data-s="ninera"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="7.5" r="3.5"/><path d="M5.5 21v-1.5A6.5 6.5 0 0 1 12 13a6.5 6.5 0 0 1 6.5 6.5V21"/></svg></div><div class="tx"><h3>Niñera</h3><span class="ref">Alguien revisado por nosotros para cuidar a tus hijos en casa</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
+      <a class="sv ic rv" href="#lista" data-s="cuidadora"><div class="im"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5s-7.5-4.6-7.5-10.1A4.2 4.2 0 0 1 12 8a4.2 4.2 0 0 1 7.5 2.4c0 5.5-7.5 10.1-7.5 10.1z"/><path d="M9 12.5h6M12 9.8v5.4"/></svg></div><div class="tx"><h3>Cuidado de adultos mayores</h3><span class="ref">Compañía y cuidado para tu mamá o tu papá, por horas o por días</span><span class="go">Apúntate <span class="ar">→</span></span></div></a>
     </div>
     <div class="soon rv"><span>Muy pronto: mudanzas</span><span>Línea blanca</span><span>Jardinería</span></div>
   </div>
@@ -578,7 +637,7 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
         <li><span>El pago es por Pago Móvil y queda apartado igual.</span></li>
       </ul>
       <p class="soon-note"><b>Muy pronto</b>Cuidadoras verificadas para acompañar a tu mamá.</p>
-      <div style="margin-top:30px"><a class="btn btn-ink" href="app/#/pedir">Pedir un arreglo para su casa <span class="ar">→</span></a></div>
+      <div style="margin-top:30px"><a class="btn btn-ink" href="#lista" data-s="otro">Apúntate para su casa <span class="ar">→</span></a></div>
     </div>
   </div>
 </section>
@@ -628,18 +687,18 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
   <div class="wrap">
     <div class="box rv">
       <div>
-        <h2>Ese arreglo que vienes posponiendo, resuelto esta semana</h2>
+        <h2>Ese arreglo que vienes posponiendo, resuelto en enero</h2>
         <p class="small">Sin adelantar la mitad · Si no se hace, te devolvemos todo</p>
       </div>
       <div class="acts">
-        <a class="btn btn-ink" href="app/#/pedir">Pide tu arreglo <span class="ar">→</span></a>
+        <a class="btn btn-ink" href="#lista">Apúntate <span class="ar">→</span></a>
         <a class="btn btn-ghost" href="trabaja.html">Soy profesional</a>
       </div>
     </div>
     <div class="rv" style="margin-top:72px">
       <h3>Ciudades</h3>
       <div class="cities">
-        <div class="city">Caracas<span class="on">● Disponible</span></div>
+        <div class="city">Caracas<span class="on">● 12 de enero</span></div>
         <div class="city">Valencia<span>Muy pronto</span></div>
         <div class="city">Maracaibo<span>Muy pronto</span></div>
         <div class="city">Barquisimeto<span>Muy pronto</span></div>
@@ -652,7 +711,7 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
   <div class="wrap">
     <div class="fcols">
       <div><a class="mark" href="#top" aria-label="VistoBueno"><i></i>vistobueno</a><p class="about">Que en Venezuela contratar a alguien no dé miedo y que trabajar bien siempre se note.</p></div>
-      <div><h4>Clientes</h4><ul><li><a href="app/#/pedir">Pide un arreglo</a></li><li><a href="#como">Cómo funciona</a></li><li><a href="#garantia">Garantía</a></li><li><a href="contratar.html">Contrata sin adelantar</a></li></ul></div>
+      <div><h4>Clientes</h4><ul><li><a href="#lista">Apúntate</a></li><li><a href="#como">Cómo funciona</a></li><li><a href="#garantia">Garantía</a></li><li><a href="contratar.html">Contrata sin adelantar</a></li></ul></div>
       <div><h4>Profesionales</h4><ul><li><a href="trabaja.html">Hazte profesional</a></li><li><a href="profesionales.html#fundadores">Cupo Fundador</a></li><li><a href="profesionales.html#requisitos">Requisitos</a></li></ul></div>
       <div><h4>Seguridad</h4><ul><li><a href="#seguridad">Los 6 controles</a></li><li><a href="#precio">Precio justo</a></li><li><a href="#afuera">Desde afuera</a></li></ul></div>
       <div><h4>Ayuda</h4><ul><li><a href="#ayuda">Preguntas</a></li><li><a href="app/#/condiciones">Condiciones de la prueba</a></li><li><a href="privacidad.html">Privacidad</a></li><li><a href="mailto:soporte@tuvistobueno.com">soporte@tuvistobueno.com</a></li><li><a href="app/#/admin">Entrar</a></li></ul></div>
@@ -661,6 +720,7 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
   </div>
 </footer>
 
-<script src="portada.js?v=2"></script>
+<script src="portada.js?v=3"></script>
+<script src="lista.js?v=1"></script>
 </body>
 </html>

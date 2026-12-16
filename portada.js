@@ -2,7 +2,7 @@
   const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
   const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting){e.target.classList.add('in');io.unobserve(e.target)}}),{rootMargin:'0px 0px -8% 0px'});
   document.querySelectorAll('.rv').forEach(el=>io.observe(el));
-  document.getElementById('search').addEventListener('submit',e=>{e.preventDefault();location.href='app/#/pedir'});
+  
   // teléfono del inicio: apartado → terminado → pagado
   const S=[['Tu pago','Apartado hasta tu visto bueno','Dar el visto bueno',false],['Trabajo terminado','Mira las fotos y decide','Dar el visto bueno',false],['Visto bueno','Pagado a Jhonny ✓','✓ Visto bueno dado',true]];
   const $=id=>document.getElementById(id),dots=document.querySelectorAll('#heroPhone .steps-dots i');let k=0;
