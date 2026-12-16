@@ -338,6 +338,9 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
 .lf .ok-priv{display:flex;gap:12px;align-items:flex-start;font-size:13.5px;font-weight:500;color:var(--muted);line-height:1.45;cursor:pointer}
 .lf .ok-priv input{width:22px;height:22px;flex:none;margin:1px 0 0;padding:0;accent-color:var(--hoja)}
 .lf .ok-priv a{color:var(--hoja);font-weight:700}
+.lista .lista-nota{margin-top:18px;color:#B9C7BE;font-size:15px;max-width:52ch}
+.lf .gana{background:var(--lima-soft);border:1px solid var(--lima-2);border-radius:14px;padding:12px 14px;font-size:14.5px;color:var(--noche);line-height:1.45}
+.lf .gana b{font-weight:700}
 .lf .sinriesgo{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 16px;font-size:13.5px;font-weight:700;color:var(--hoja)}
 .lf .err{color:#B3261E;font-size:14px;font-weight:600;min-height:1em}
 .lf.ok{place-items:center;text-align:center;min-height:360px;align-content:center}
@@ -347,7 +350,7 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
 </head>
 <body>
 
-<div class="testbar">Abrimos el 12 de enero y en el lanzamiento no pagas comisión de servicio. <a href="#lista">Pide tu arreglo</a></div>
+<div class="testbar">Pide antes del 12 de enero: te atendemos primero y tus 3 primeros arreglos van sin comisión de servicio. <a href="#lista">Pide tu arreglo</a></div>
 
 <nav class="nav" aria-label="Principal">
   <div class="wrap">
@@ -415,8 +418,9 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
     <div class="rv">
       <span class="eyebrow">Pide tu arreglo</span>
       <h2>Abrimos el 12 de enero. <span>Sé de los primeros.</span></h2>
-      <p class="lead">Cuéntanos qué necesitas arreglar y déjanos tu WhatsApp. Ese día te escribimos antes que a nadie para resolverlo.</p>
-      <ul><li>En el lanzamiento no pagas comisión de servicio</li><li>Tu dinero queda apartado hasta tu visto bueno</li><li>Si no se hace, te devolvemos todo</li></ul>
+      <p class="lead">Cuéntanos qué necesitas arreglar y déjanos tu WhatsApp. Si pides antes del 12 de enero, te llevas esto:</p>
+      <ul><li>Te atendemos primero: el 12 de enero vamos por orden de llegada</li><li>Tus 3 primeros arreglos van sin comisión de servicio, también después del lanzamiento</li><li>Le pedimos al profesional su mejor precio para ti</li></ul>
+      <p class="lista-nota">Y como siempre: tu dinero queda apartado hasta tu visto bueno, y si no se hace, te devolvemos todo.</p>
     </div>
     <form class="lf rv" id="lf" novalidate>
       <div class="row">
@@ -443,6 +447,7 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
       <label>¿Qué se dañó? <i>(opcional)</i><input name="detalle" placeholder="Ej.: el aire del cuarto no enfría" maxlength="300"></label>
       <label class="ok-priv"><input type="checkbox" name="acepto" required><span>Acepto que VistoBueno use mis datos solo para escribirme por WhatsApp sobre este arreglo. No los vendemos ni los compartimos con nadie, y puedo pedir que los borren cuando quiera. <a href="privacidad.html" target="_blank" rel="noopener">Cómo cuidamos tus datos</a></span></label>
       <p class="err" id="lfErr" role="alert"></p>
+      <p class="gana">Pide hoy y aseguras: <b>atención primero, 3 arreglos sin comisión y el mejor precio del profesional.</b></p>
       <button class="btn btn-lima" type="submit">Pedir mi arreglo</button>
       <div class="sinriesgo"><span>✓ No pagas nada ahora</span><span>✓ Sin compromiso</span><span>✓ Sin spam</span></div>
     </form>
@@ -725,6 +730,6 @@ footer .about{color:#A3A9A4;font-size:15px;margin-top:16px;max-width:32ch}
 </footer>
 
 <script src="portada.js?v=3"></script>
-<script src="lista.js?v=2"></script>
+<script src="lista.js?v=3"></script>
 </body>
 </html>

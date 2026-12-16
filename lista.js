@@ -21,7 +21,7 @@
         body:JSON.stringify({p_nombre:d.nombre,p_tel:d.tel,p_zona:d.zona,p_servicio:d.servicio,p_detalle:d.detalle,p_origen:origen})});
       if(!r.ok){const j=await r.json().catch(()=>({}));throw new Error(j.message||'No se pudo guardar. Intenta de nuevo.')}
       const n=d.nombre.trim().split(' ')[0];
-      f.className='lf ok';f.innerHTML='<div class="big">✓</div><b></b><p class="lead" style="margin:0">Guardamos tu pedido. El 12 de enero te escribimos por WhatsApp antes que a nadie para resolverlo.</p>';
+      f.className='lf ok';f.innerHTML='<div class="big">✓</div><b></b><p class="lead" style="margin:0">Ya tienes tu lugar: el 12 de enero te escribimos por WhatsApp antes que a nadie, y tus 3 primeros arreglos van sin comisión de servicio.</p>';
       f.querySelector('b').textContent='¡Listo, '+n+'!';
     }catch(x){err.textContent=/^[A-ZÁÉÍÓÚ¿]/.test(x.message)&&x.message.length<90?x.message:'No se pudo guardar. Intenta de nuevo.';b.disabled=false;b.textContent='Pedir mi arreglo'}
   });
